@@ -12,11 +12,17 @@ function json(body, status = 200) {
   });
 }
 
-function authorized(request, env, tripId) {
-  if (tripId === 'berlin-2026') return true;
+function safeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+function authorized(request, env) {
   if (!env.SYNC_TOKEN) return true;
   const h = request.headers.get('Authorization') || '';
-  return h === `Bearer ${env.SYNC_TOKEN}`;
+  return safeEqual(h, `Bearer ${env.SYNC_TOKEN}`);
 }
 
 function tripIdFor(url) {
@@ -33,7 +39,7 @@ export default {
     const tripId = tripIdFor(url);
     if (!tripId) return json({ error: 'Invalid trip id' }, 400);
     const key = `trip:${tripId}`;
-    if (!authorized(request, env, tripId)) return json({ error: 'Unauthorized' }, 401);
+    if (!authorized(request, env)) return json({ error: 'Unauthorized' }, 401);
 
     if (request.method === 'GET') {
       const value = await env.PLANNER_KV.get(key, 'json');
@@ -42,7 +48,10 @@ export default {
     }
 
     if (request.method === 'PUT') {
-      const body = await request.json();
+      const len = Number(request.headers.get('Content-Length') || 0);
+      if (len > 2_000_000) return json({ error: 'Payload too large' }, 413);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
       if (!body || !Array.isArray(body.items)) return json({ error: 'Expected planner JSON with items[]' }, 400);
       body.updatedAt = new Date().toISOString();
       await env.PLANNER_KV.put(key, JSON.stringify(body));

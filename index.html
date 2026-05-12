@@ -55,16 +55,17 @@
     .metric-sub { margin-top: 2px; color: var(--muted); font-size: 12px; }
 
     .toolbar { position: sticky; top: 12px; z-index: 20; padding: 12px; display: grid; grid-template-columns: 1fr auto auto auto auto; gap: 10px; align-items: center; margin-bottom: 18px; }
-    .search, select, input, textarea { width: 100%; color: var(--text); background: #0b0d12; border: 1px solid var(--border); border-radius: 12px; min-height: 42px; padding: 10px 12px; outline: none; }
+    .search, select, input, textarea { width: 100%; color: var(--text); background: #0b0d12; border: 1px solid var(--border); border-radius: 12px; min-height: 42px; padding: 10px 12px; outline: none; font-size: 16px; }
     textarea { min-height: 120px; resize: vertical; line-height: 1.5; font-size: 16px; }
     textarea.note-textarea { min-height: 150px; font-size: 17px; line-height: 1.55; padding: 14px 16px; }
     .search:focus, select:focus, input:focus, textarea:focus { border-color: rgba(164,255,63,.65); box-shadow: 0 0 0 3px rgba(164,255,63,.09); }
     .btn { min-height: 42px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2); color: var(--text); padding: 0 14px; cursor: pointer; font-weight: 700; white-space: nowrap; }
     .btn:hover { border-color: #465065; background: #1b2030; }
+    .btn:focus-visible, .own-btn:focus-visible, .search:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .btn.primary { background: var(--accent); color: #0a0c0b; border-color: var(--accent); }
     .btn.danger { color: #ffdce3; border-color: rgba(255,94,120,.35); background: rgba(255,94,120,.08); }
     .btn.ghost { background: transparent; }
-    .btn.small { min-height: 32px; padding: 0 10px; font-size: 12px; border-radius: 10px; }
+    .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
 
     .category { margin: 22px 0 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
     .category h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
@@ -73,7 +74,7 @@
     .items { display: grid; gap: 12px; }
     .item { overflow: hidden; }
     .item-head { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 14px; cursor: pointer; }
-    .check { width: 26px; height: 26px; border: 1px solid var(--border); border-radius: 8px; display: grid; place-items: center; color: transparent; background: #090b10; }
+    .check { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 8px; display: grid; place-items: center; color: transparent; background: #090b10; }
     .item.selected .check { color: #08100a; background: var(--accent); border-color: var(--accent); }
     .item.skipped { opacity: .54; }
     .item.skipped .item-title { text-decoration: line-through; color: var(--muted); }
@@ -102,7 +103,7 @@
     .choices { display: grid; gap: 8px; margin-top: 12px; }
     .choice { display: grid; grid-template-columns: 34px 1.1fr .8fr 110px 80px auto; gap: 8px; align-items: center; padding: 10px; border-radius: 14px; background: #0c0e14; border: 1px solid var(--border); }
     .choice.active { border-color: rgba(164,255,63,.65); background: rgba(164,255,63,.06); }
-    .choice input[type="radio"] { width: 18px; height: 18px; accent-color: var(--accent); }
+    .choice input[type="radio"] { width: 22px; height: 22px; accent-color: var(--accent); }
     .choice-title { font-weight: 750; font-size: 16px; }
     .choice-note { color: var(--muted); font-size: 14px; margin-top: 4px; line-height: 1.35; }
     .choice a { font-size: 12px; word-break: break-all; }
@@ -177,7 +178,7 @@
     </section>
 
     <section class="toolbar">
-      <input class="search" id="search" placeholder="Rechercher : tente, eau, Bergfreunde, Chrome..." />
+      <input class="search" id="search" aria-label="Rechercher dans la liste" placeholder="Rechercher : tente, eau, Bergfreunde, Chrome..." />
       <select id="categoryFilter" aria-label="Filtre catégorie"></select>
       <select id="statusFilter" aria-label="Filtre statut">
         <option value="all">Tous statuts</option>
@@ -207,7 +208,7 @@
     <p class="footer">Note prix auto : un site 100% statique ne peut pas fiablement lire les prix de Bergfreunde/Decathlon/Amazon à cause du CORS, JavaScript dynamique et anti-bot. Ici tu mets le prix manuellement dans chaque choix. Si tu veux du vrai auto-refresh des prix, il faudra une petite fonction backend/proxy plus tard.</p>
   </main>
 
-  <div class="modal" id="itemModal">
+  <div class="modal" id="itemModal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
     <div class="modal-card">
       <div class="modal-head"><h3 id="itemModalTitle">Item</h3><button class="btn small" onclick="closeModal('itemModal')">Fermer</button></div>
       <div class="grid">
@@ -227,7 +228,7 @@
     </div>
   </div>
 
-  <div class="modal" id="choiceModal">
+  <div class="modal" id="choiceModal" role="dialog" aria-modal="true" aria-labelledby="choiceModalTitle">
     <div class="modal-card">
       <div class="modal-head"><h3 id="choiceModalTitle">Choix</h3><button class="btn small" onclick="closeModal('choiceModal')">Fermer</button></div>
       <div class="grid">
@@ -245,9 +246,9 @@
     </div>
   </div>
 
-  <div class="modal" id="toolsModal">
+  <div class="modal" id="toolsModal" role="dialog" aria-modal="true" aria-labelledby="toolsModalTitle">
     <div class="modal-card">
-      <div class="modal-head"><h3>Export / Import</h3><button class="btn small" onclick="closeModal('toolsModal')">Fermer</button></div>
+      <div class="modal-head"><h3 id="toolsModalTitle">Export / Import</h3><button class="btn small" onclick="closeModal('toolsModal')">Fermer</button></div>
       <div class="grid">
         <div class="field span-12"><label>Lien portable cross-device</label><input id="cloudId" placeholder="colle ici un code/lien portable, ou ouvre directement un lien #data=..."></div>
         <div class="field span-12"><label>Lien à ouvrir sur téléphone</label><input id="cloudLink" readonly placeholder="Créer un lien portable pour transporter tes edits sur mobile"></div>
@@ -283,7 +284,7 @@
     </div>
   </div>
 
-  <div class="modal" id="hotelModal">
+  <div class="modal" id="hotelModal" role="dialog" aria-modal="true" aria-labelledby="hotelModalTitle">
     <div class="modal-card">
       <div class="modal-head"><h3 id="hotelModalTitle">Nuit / hôtel</h3><button class="btn small" onclick="closeModal('hotelModal')">Fermer</button></div>
       <div class="grid">
@@ -307,7 +308,7 @@
     </div>
   </div>
 
-  <div class="modal" id="hotelOptionModal">
+  <div class="modal" id="hotelOptionModal" role="dialog" aria-modal="true" aria-labelledby="hotelOptionModalTitle">
     <div class="modal-card">
       <div class="modal-head"><h3 id="hotelOptionModalTitle">Option hôtel</h3><button class="btn small" onclick="closeModal('hotelOptionModal')">Fermer</button></div>
       <div class="grid">
@@ -418,35 +419,57 @@ let editingHotelOptionHotelId = null;
 let editingHotelOptionId = null;
 
 function uid(){ return 'id-' + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4); }
+function safeId(s){ return typeof s === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(s) ? s : uid(); }
+function safeUrl(u){ const s = typeof u === 'string' ? u.trim() : ''; return /^https?:\/\//i.test(s) ? s : ''; }
+function parseNum(v){ if (v === '' || v == null) return 0; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : 0; }
+async function copyToClipboard(text){
+  try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; } } catch(e) {}
+  try { window.prompt('Copie ce lien (Ctrl+C / Cmd+C) :', text); return true; } catch(e) {}
+  return false;
+}
 function choice(name, site, price, weight, url, note){ return { id: uid(), name, site, price, weight, url, note }; }
 function hotelOption(name, site, price, url, note, status='option'){ return { id: uid(), name, site, price, url, note, status }; }
 function hotel(name, city, from, to, nights, status, price, payment, site, url, note, audience='yolan'){ return { id: uid(), name, city, from, to, nights, status, price, payment, site, url, note, audience, selected:0, options:[] }; }
 function load(){
-  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch(e) {}
-  return structuredClone(defaultItems);
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return structuredClone(defaultItems);
+  try { return JSON.parse(raw); }
+  catch(e) { alert('Sauvegarde locale corrompue : ' + e.message + '\nUne copie a été placée dans ' + STORAGE_KEY + '-backup. La liste démo va être chargée.'); localStorage.setItem(STORAGE_KEY + '-backup', raw); return structuredClone(defaultItems); }
+}
+function normalizeItem(i){
+  i.id = safeId(i.id);
+  if (!i.audience) i.audience = 'yolan';
+  if (!i.ownership) i.ownership = 'none';
+  if (Array.isArray(i.choices)) i.choices.forEach(c => { c.id = safeId(c.id); });
 }
 function mergeMissingItems(items){
-  const existing = new Set((items || []).map(i => i.name));
-  const merged = Array.isArray(items) ? items : [];
-  merged.forEach(i => { if (!i.audience) i.audience = 'yolan'; if (!i.ownership) i.ownership = 'none'; });
-  defaultItems.forEach(d => { if (!existing.has(d.name)) merged.push(structuredClone(d)); });
-  return merged;
+  const list = Array.isArray(items) ? items : [];
+  list.forEach(normalizeItem);
+  return list.length ? list : structuredClone(defaultItems);
 }
 function loadHotels(){
-  try { const raw = localStorage.getItem(HOTEL_STORAGE_KEY); if (raw) { const parsed = JSON.parse(raw); parsed.forEach(normalizeHotel); return parsed; } } catch(e) {}
-  return structuredClone(defaultLodgings).map(h => (normalizeHotel(h), h));
+  const raw = localStorage.getItem(HOTEL_STORAGE_KEY);
+  if (!raw) return structuredClone(defaultLodgings).map(h => (normalizeHotel(h), h));
+  try { const parsed = JSON.parse(raw); parsed.forEach(normalizeHotel); return parsed; }
+  catch(e) { alert('Sauvegarde logements corrompue : ' + e.message + '\nUne copie a été placée dans ' + HOTEL_STORAGE_KEY + '-backup. Les logements démo vont être chargés.'); localStorage.setItem(HOTEL_STORAGE_KEY + '-backup', raw); return structuredClone(defaultLodgings).map(h => (normalizeHotel(h), h)); }
 }
 function normalizeHotel(h){
+  h.id = safeId(h.id);
   if (!h.audience) h.audience = 'yolan';
   h.options ||= [];
+  h.options.forEach(o => { o.id = safeId(o.id); });
   if (!h.options.length && (h.url || h.price || h.site)) h.options.push(hotelOption(h.name || 'Option 1', h.site || '', Number(h.price || 0), h.url || '', h.note || '', h.status === 'booked' || h.status === 'paid' ? 'booked' : 'option'));
   h.selected = Math.max(0, Math.min(Number(h.selected || 0), Math.max(0, h.options.length - 1)));
 }
 let autoSyncTimer = null;
 let suppressAutoSync = false;
 function save(){
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  localStorage.setItem(HOTEL_STORAGE_KEY, JSON.stringify(hotels));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(HOTEL_STORAGE_KEY, JSON.stringify(hotels));
+  } catch(e) {
+    alert('Sauvegarde locale impossible (' + e.name + ') : ' + e.message + '\nLibère de l\'espace dans le navigateur ou exporte ton JSON.');
+  }
   scheduleAutoSync();
 }
 function plannerData(){ return {items: state, hotels, updatedAt: new Date().toISOString(), schema: 2}; }
@@ -509,10 +532,20 @@ function ownershipCovers(item){
   if ((item.audience || 'yolan') === 'yolan' && own === 'yolan') return true;
   return false;
 }
-function itemCost(item){ const ch = activeChoice(item); return item.status === 'buy' && ch && !ownershipCovers(item) ? Number(ch.price || 0) : 0; }
+function itemCost(item){ const ch = activeChoice(item); return item.status === 'buy' && ch && !ownershipCovers(item) ? Number(ch.price ?? 0) : 0; }
 function activeHotelOption(h){ return h.options?.[h.selected || 0] || null; }
-function hotelCost(h){ const opt = activeHotelOption(h); return h.status !== 'cancelled' ? Number((opt && opt.price) || h.price || 0) : 0; }
-function itemWeight(item){ const ch = activeChoice(item); return item.status !== 'skip' ? Number((ch && ch.weight) || item.weight || 0) : 0; }
+function hotelCost(h){
+  if (h.status === 'cancelled') return 0;
+  const opt = activeHotelOption(h);
+  const p = opt ? opt.price : h.price;
+  return Number(p ?? 0);
+}
+function itemWeight(item){
+  if (item.status === 'skip') return 0;
+  const ch = activeChoice(item);
+  const w = ch ? ch.weight : item.weight;
+  return Number(w ?? 0);
+}
 function choiceWebsite(choice){
   if (!choice) return '';
   if (choice.url) {
@@ -527,7 +560,7 @@ function statusLabel(s){ return ({buy:'Achat', rent:'Location', loan:'Prêt ami'
 function statusClass(s){ return ({buy:'buy', rent:'rent', loan:'loan', already:'ok', skip:''})[s] || ''; }
 function audienceLabel(a){ return ({yolan:'Yolan uniquement', both:'Quentin + Yolan'})[a || 'yolan'] || 'Yolan uniquement'; }
 function ownershipLabel(o){ return ({none:'Pas encore', yolan:'Yolan l’a pour lui', quentin:'Quentin l’a pour lui', both:'On l’a pour les deux'})[o || 'none'] || 'Pas encore'; }
-function ownershipButton(item, value, label){ return `<button class="own-btn ${(item.ownership||'none')===value?'active':''}" onclick="setOwnership('${item.id}','${value}')">${label}</button>`; }
+function ownershipButton(item, value, label){ return `<button type="button" class="own-btn ${(item.ownership||'none')===value?'active':''}" onclick="setOwnership('${esc(item.id)}','${value}')">${esc(label)}</button>`; }
 
 function render(){
   save();
@@ -567,43 +600,48 @@ function renderList(){
 function renderItem(item){
   const ch = activeChoice(item);
   const selected = item.status !== 'skip';
-  const choicesHtml = (item.choices||[]).length ? item.choices.map((c, idx) => `
+  const iid = esc(item.id);
+  const choicesHtml = (item.choices||[]).length ? item.choices.map((c, idx) => {
+    const curl = safeUrl(c.url);
+    return `
     <div class="choice ${idx === (item.selected||0) ? 'active' : ''}">
-      <input type="radio" ${idx === (item.selected||0) ? 'checked' : ''} onchange="selectChoice('${item.id}', ${idx})">
+      <input type="radio" name="choice-${iid}" ${idx === (item.selected||0) ? 'checked' : ''} onchange="selectChoice('${iid}', ${idx})" aria-label="${esc(c.name || 'option')}">
       <div><div class="choice-title">${esc(c.name)}</div><div class="choice-note">${esc(c.note || '')}</div></div>
-      <div><div>${esc(choiceWebsite(c))}</div>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noreferrer">ouvrir lien</a>` : ''}</div>
+      <div><div>${esc(choiceWebsite(c))}</div>${curl ? `<a href="${esc(curl)}" target="_blank" rel="noopener noreferrer">ouvrir lien</a>` : ''}</div>
       <div class="price">${fmtPrice(c.price)}</div>
       <div>${fmtKg(c.weight)}</div>
-      <div class="choice-actions"><button class="btn small" onclick="event.stopPropagation(); openChoice('${item.id}','${c.id}')">Éditer</button></div>
-    </div>`).join('') : '<div class="empty">Aucun choix. Ajoute un lien / option.</div>';
+      <div class="choice-actions"><button class="btn small" onclick="event.stopPropagation(); openChoice('${iid}','${esc(c.id)}')">Éditer</button></div>
+    </div>`;
+  }).join('') : '<div class="empty">Aucun choix. Ajoute un lien / option.</div>';
 
-  return `<article class="item ${selected ? 'selected' : 'skipped'}" id="item-${item.id}">
-    <div class="item-head" onclick="toggleItem('${item.id}')">
+  const chUrl = ch ? safeUrl(ch.url) : '';
+  return `<article class="item ${selected ? 'selected' : 'skipped'}" id="item-${iid}">
+    <div class="item-head" onclick="toggleItem('${iid}')">
       <div class="check">✓</div>
       <div><h3 class="item-title">${esc(item.name)}</h3><p class="item-desc">${esc(item.desc || '')}</p></div>
       <div class="item-meta">
-        <span class="tag ${statusClass(item.status)}">${statusLabel(item.status)}</span>
-        <span class="tag audience">${audienceLabel(item.audience)}</span>
-        <span class="tag owned">${ownershipLabel(item.ownership)}</span>
+        <span class="tag ${esc(statusClass(item.status))}">${esc(statusLabel(item.status))}</span>
+        <span class="tag audience">${esc(audienceLabel(item.audience))}</span>
+        <span class="tag owned">${esc(ownershipLabel(item.ownership))}</span>
         ${ch ? `<span class="price">${fmtPrice(itemCost(item))}</span><span class="tag">${fmtKg(itemWeight(item))}</span>` : ''}
       </div>
     </div>
     <div class="item-body">
       <div class="grid">
-        <div class="field span-3"><label>Statut</label><select onchange="setStatus('${item.id}', this.value)"><option value="buy" ${item.status==='buy'?'selected':''}>Achat</option><option value="rent" ${item.status==='rent'?'selected':''}>Location</option><option value="loan" ${item.status==='loan'?'selected':''}>Prêt ami</option><option value="already" ${item.status==='already'?'selected':''}>Déjà OK</option><option value="skip" ${item.status==='skip'?'selected':''}>Retiré</option></select></div>
-        <div class="field span-3"><label>Pour qui</label><select onchange="setAudience('${item.id}', this.value)"><option value="yolan" ${(item.audience||'yolan')==='yolan'?'selected':''}>Yolan uniquement</option><option value="both" ${item.audience==='both'?'selected':''}>Quentin + Yolan</option></select></div>
+        <div class="field span-3"><label>Statut</label><select onchange="setStatus('${iid}', this.value)"><option value="buy" ${item.status==='buy'?'selected':''}>Achat</option><option value="rent" ${item.status==='rent'?'selected':''}>Location</option><option value="loan" ${item.status==='loan'?'selected':''}>Prêt ami</option><option value="already" ${item.status==='already'?'selected':''}>Déjà OK</option><option value="skip" ${item.status==='skip'?'selected':''}>Retiré</option></select></div>
+        <div class="field span-3"><label>Pour qui</label><select onchange="setAudience('${iid}', this.value)"><option value="yolan" ${(item.audience||'yolan')==='yolan'?'selected':''}>Yolan uniquement</option><option value="both" ${item.audience==='both'?'selected':''}>Quentin + Yolan</option></select></div>
         <div class="field span-12"><label>Qui l’a déjà ?</label><div class="ownership-row">
           ${ownershipButton(item,'none','Pas encore')}
           ${ownershipButton(item,'yolan','I have for me (Yolan)')}
           ${ownershipButton(item,'quentin','Quentin has for him')}
           ${ownershipButton(item,'both','We have for both')}
         </div></div>
-        <div class="field span-12"><label>Note détail</label><textarea class="note-textarea" onchange="setNote('${item.id}', this.value)">${esc(item.note || '')}</textarea></div>
+        <div class="field span-12"><label>Note détail</label><textarea class="note-textarea" onchange="setNote('${iid}', this.value)">${esc(item.note || '')}</textarea></div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-        <button class="btn small" onclick="event.stopPropagation(); openItem('${item.id}')">Éditer item</button>
-        <button class="btn small" onclick="event.stopPropagation(); openChoice('${item.id}')">+ Choix/lien</button>
-        ${ch?.url ? `<a class="btn small" style="display:inline-flex;align-items:center;" href="${esc(ch.url)}" target="_blank" rel="noreferrer">Commander le choix sélectionné</a>` : ''}
+        <button class="btn small" onclick="event.stopPropagation(); openItem('${iid}')">Éditer item</button>
+        <button class="btn small" onclick="event.stopPropagation(); openChoice('${iid}')">+ Choix/lien</button>
+        ${chUrl ? `<a class="btn small" style="display:inline-flex;align-items:center;" href="${esc(chUrl)}" target="_blank" rel="noopener noreferrer">Commander le choix sélectionné</a>` : ''}
       </div>
       <div class="choices">${choicesHtml}</div>
     </div>
@@ -626,14 +664,14 @@ function renderSummary(){
 }
 
 function hotelNights(h){
-  if (Number(h.nights || 0) > 0) return Number(h.nights || 0);
   if (h.from && h.to) {
     const a = new Date(h.from + 'T00:00:00');
     const b = new Date(h.to + 'T00:00:00');
     const d = Math.round((b-a)/86400000);
     return d > 0 ? d : 0;
   }
-  return 0;
+  const n = Number(h.nights || 0);
+  return n > 0 ? n : 0;
 }
 function hotelStatusLabel(s){ return ({idea:'Idée', shortlist:'Shortlist', booked:'Réservé', paid:'Payé', cancelled:'Annulé'})[s] || s; }
 function paymentLabel(s){ return ({unknown:'Paiement à vérifier', pay_property:'Pay at property', prepaid:'Prépayé', free_cancel:'Annulation gratuite', friend:'Chez ami / gratuit'})[s] || s; }
@@ -643,22 +681,27 @@ function renderHotels(){
   if (!hotels.length) { root.innerHTML = '<div class="empty">Aucune nuit/logement. Ajoute tes nuits avant/après festival.</div>'; return; }
   root.innerHTML = hotels.map(h => {
     const opt = activeHotelOption(h);
-    const optionsHtml = (h.options||[]).length ? h.options.map((o, idx) => `
+    const hid = esc(h.id);
+    const optUrl = opt ? safeUrl(opt.url) : '';
+    const optionsHtml = (h.options||[]).length ? h.options.map((o, idx) => {
+      const ourl = safeUrl(o.url);
+      return `
       <div class="choice ${idx === (h.selected||0) ? 'active' : ''}">
-        <input type="radio" ${idx === (h.selected||0) ? 'checked' : ''} onchange="selectHotelOption('${h.id}', ${idx})">
+        <input type="radio" name="option-${hid}" ${idx === (h.selected||0) ? 'checked' : ''} onchange="selectHotelOption('${hid}', ${idx})" aria-label="${esc(o.name || 'option')}">
         <div><div class="choice-title">${esc(o.name || 'Option hôtel')}</div><div class="choice-note">${esc(o.note || '')}</div></div>
-        <div><div>${esc(choiceWebsite(o))}</div>${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noreferrer">ouvrir lien</a>` : ''}</div>
+        <div><div>${esc(choiceWebsite(o))}</div>${ourl ? `<a href="${esc(ourl)}" target="_blank" rel="noopener noreferrer">ouvrir lien</a>` : ''}</div>
         <div class="price">${fmtPrice(o.price)}</div>
         <div><span class="tag">${esc(o.status || 'option')}</span></div>
-        <div class="choice-actions"><button class="btn small" onclick="event.stopPropagation(); openHotelOption('${h.id}','${o.id}')">Éditer</button></div>
-      </div>`).join('') : '<div class="empty">Aucune option hôtel. Ajoute Option 1 / Option 2 avec les liens chambre.</div>';
+        <div class="choice-actions"><button class="btn small" onclick="event.stopPropagation(); openHotelOption('${hid}','${esc(o.id)}')">Éditer</button></div>
+      </div>`;
+    }).join('') : '<div class="empty">Aucune option hôtel. Ajoute Option 1 / Option 2 avec les liens chambre.</div>';
     return `
-    <article class="hotel-card ${h.status === 'cancelled' ? 'skipped' : ''}" id="hotel-${h.id}">
-      <div class="hotel-head" onclick="toggleHotel('${h.id}')">
+    <article class="hotel-card ${h.status === 'cancelled' ? 'skipped' : ''}" id="hotel-${hid}">
+      <div class="hotel-head" onclick="toggleHotel('${hid}')">
         <div>
           <div class="hotel-name">${esc(h.name || 'Logement sans nom')}</div>
-          <div class="hotel-meta">${esc(h.city || 'Ville à préciser')} · ${hotelStatusLabel(h.status)} · ${paymentLabel(h.payment)}</div>
-          <div style="margin-top:6px"><span class="tag audience">${audienceLabel(h.audience)}</span></div>
+          <div class="hotel-meta">${esc(h.city || 'Ville à préciser')} · ${esc(hotelStatusLabel(h.status))} · ${esc(paymentLabel(h.payment))}</div>
+          <div style="margin-top:6px"><span class="tag audience">${esc(audienceLabel(h.audience))}</span></div>
           ${h.note ? `<div class="hotel-note">${esc(h.note)}</div>` : ''}
         </div>
         <div>
@@ -670,15 +713,15 @@ function renderHotels(){
           <div class="hotel-meta">${opt ? esc(choiceWebsite(opt)) : 'aucune option choisie'}</div>
         </div>
         <div class="hotel-actions">
-          ${opt?.url ? `<a class="btn small" onclick="event.stopPropagation()" href="${esc(opt.url)}" target="_blank" rel="noreferrer">Ouvrir choix</a>` : ''}
-          <button class="btn small" onclick="event.stopPropagation(); openHotel('${h.id}')">Éditer période</button>
+          ${optUrl ? `<a class="btn small" onclick="event.stopPropagation()" href="${esc(optUrl)}" target="_blank" rel="noopener noreferrer">Ouvrir choix</a>` : ''}
+          <button class="btn small" onclick="event.stopPropagation(); openHotel('${hid}')">Éditer période</button>
         </div>
       </div>
       <div class="hotel-body">
         <div class="hotel-actions" style="justify-content:flex-start; margin:12px 0;">
-          <button class="btn small" onclick="openHotel('${h.id}')">Éditer période/ville</button>
-          <button class="btn small" onclick="openHotelOption('${h.id}')">+ Option hôtel</button>
-          ${opt?.url ? `<a class="btn small" href="${esc(opt.url)}" target="_blank" rel="noreferrer">Réserver le choix sélectionné</a>` : ''}
+          <button class="btn small" onclick="openHotel('${hid}')">Éditer période/ville</button>
+          <button class="btn small" onclick="openHotelOption('${hid}')">+ Option hôtel</button>
+          ${optUrl ? `<a class="btn small" href="${esc(optUrl)}" target="_blank" rel="noopener noreferrer">Réserver le choix sélectionné</a>` : ''}
         </div>
         <div class="choices">${optionsHtml}</div>
       </div>
@@ -734,7 +777,9 @@ function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 function esc(s){ return String(s ?? '').replace(/[&<>'"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[m])); }
 
 saveItemBtn.onclick = () => {
-  const data = { name:mName.value.trim(), category:mCategory.value.trim() || 'À classer', desc:mDesc.value.trim(), status:mStatus.value, audience:mAudience.value, ownership:mOwnership.value, weight:Number(mWeight.value || 0), note:mNote.value.trim() };
+  const name = mName.value.trim();
+  if (!name) { alert('Donne un nom à l\'item.'); mName.focus(); return; }
+  const data = { name, category:mCategory.value.trim() || 'À classer', desc:mDesc.value.trim(), status:mStatus.value, audience:mAudience.value, ownership:mOwnership.value, weight:parseNum(mWeight.value), note:mNote.value.trim() };
   if(editingItemId){ Object.assign(state.find(x=>x.id===editingItemId), data); }
   else { state.push({ id:uid(), ...data, selected:0, choices:[] }); }
   closeModal('itemModal'); render();
@@ -742,16 +787,34 @@ saveItemBtn.onclick = () => {
 deleteItemBtn.onclick = () => { if(editingItemId && confirm('Supprimer cet item ?')) { state = state.filter(x=>x.id!==editingItemId); closeModal('itemModal'); render(); } };
 saveChoiceBtn.onclick = () => {
   const item = state.find(x=>x.id===editingChoiceItemId); if(!item) return;
+  const name = cName.value.trim();
+  if (!name) { alert('Donne un nom au choix.'); cName.focus(); return; }
   item.choices ||= [];
-  const data = { name:cName.value.trim(), site:cSite.value.trim(), price:Number(cPrice.value || 0), weight:Number(cWeight.value || 0), url:cUrl.value.trim(), note:cNote.value.trim() };
+  const data = { name, site:cSite.value.trim(), price:parseNum(cPrice.value), weight:parseNum(cWeight.value), url:cUrl.value.trim(), note:cNote.value.trim() };
   if(editingChoiceId){ Object.assign(item.choices.find(x=>x.id===editingChoiceId), data); }
-  else { item.choices.push({id:uid(), ...data}); item.selected = item.choices.length - 1; }
+  else {
+    const prevId = item.choices[item.selected || 0]?.id;
+    item.choices.push({id:uid(), ...data});
+    if (prevId) item.selected = item.choices.findIndex(c => c.id === prevId);
+    if (item.selected < 0) item.selected = 0;
+  }
   closeModal('choiceModal'); render(); setTimeout(()=>document.getElementById('item-'+editingChoiceItemId)?.classList.add('open'),0);
 };
-deleteChoiceBtn.onclick = () => { const item = state.find(x=>x.id===editingChoiceItemId); if(item && editingChoiceId && confirm('Supprimer ce choix ?')) { item.choices = item.choices.filter(x=>x.id!==editingChoiceId); item.selected = Math.max(0, Math.min(item.selected || 0, item.choices.length - 1)); closeModal('choiceModal'); render(); } };
+deleteChoiceBtn.onclick = () => {
+  const item = state.find(x=>x.id===editingChoiceItemId);
+  if(!item || !editingChoiceId || !confirm('Supprimer ce choix ?')) return;
+  const activeId = item.choices[item.selected || 0]?.id;
+  item.choices = item.choices.filter(x=>x.id!==editingChoiceId);
+  const newIdx = activeId && activeId !== editingChoiceId ? item.choices.findIndex(c => c.id === activeId) : -1;
+  item.selected = newIdx >= 0 ? newIdx : 0;
+  closeModal('choiceModal'); render();
+};
 saveHotelBtn.onclick = () => {
-  const data = { name:hName.value.trim(), city:hCity.value.trim(), from:hFrom.value, to:hTo.value, nights:Number(hNights.value || 0), status:hStatus.value, price:Number(hPrice.value || 0), payment:hPayment.value, site:hSite.value.trim(), url:hUrl.value.trim(), note:hNote.value.trim(), audience:hAudience.value };
-  if(!data.nights && data.from && data.to) data.nights = hotelNights(data);
+  const name = hName.value.trim();
+  if (!name) { alert('Donne un nom au logement.'); hName.focus(); return; }
+  if (hFrom.value && hTo.value && hTo.value < hFrom.value) { alert('Check-out avant check-in : corrige les dates.'); return; }
+  const data = { name, city:hCity.value.trim(), from:hFrom.value, to:hTo.value, nights:parseNum(hNights.value), status:hStatus.value, price:parseNum(hPrice.value), payment:hPayment.value, site:hSite.value.trim(), url:hUrl.value.trim(), note:hNote.value.trim(), audience:hAudience.value };
+  if (data.from && data.to) data.nights = hotelNights(data);
   if(editingHotelId){ Object.assign(hotels.find(x=>x.id===editingHotelId), data); normalizeHotel(hotels.find(x=>x.id===editingHotelId)); }
   else { const h = {id:uid(), ...data, selected:0, options:[]}; normalizeHotel(h); hotels.push(h); }
   closeModal('hotelModal'); render();
@@ -759,13 +822,28 @@ saveHotelBtn.onclick = () => {
 deleteHotelBtn.onclick = () => { if(editingHotelId && confirm('Supprimer cette période / ville ?')) { hotels = hotels.filter(x=>x.id!==editingHotelId); closeModal('hotelModal'); render(); } };
 saveHotelOptionBtn.onclick = () => {
   const h = hotels.find(x=>x.id===editingHotelOptionHotelId); if(!h) return;
+  const name = hoName.value.trim();
+  if (!name) { alert('Donne un nom à l\'option.'); hoName.focus(); return; }
   h.options ||= [];
-  const data = { name:hoName.value.trim(), site:hoSite.value.trim(), price:Number(hoPrice.value || 0), url:hoUrl.value.trim(), note:hoNote.value.trim(), status:hoStatus.value };
+  const data = { name, site:hoSite.value.trim(), price:parseNum(hoPrice.value), url:hoUrl.value.trim(), note:hoNote.value.trim(), status:hoStatus.value };
   if(editingHotelOptionId){ Object.assign(h.options.find(x=>x.id===editingHotelOptionId), data); }
-  else { h.options.push({id:uid(), ...data}); h.selected = h.options.length - 1; }
+  else {
+    const prevId = h.options[h.selected || 0]?.id;
+    h.options.push({id:uid(), ...data});
+    if (prevId) h.selected = h.options.findIndex(o => o.id === prevId);
+    if (h.selected < 0) h.selected = 0;
+  }
   closeModal('hotelOptionModal'); render(); setTimeout(()=>document.getElementById('hotel-'+editingHotelOptionHotelId)?.classList.add('open'),0);
 };
-deleteHotelOptionBtn.onclick = () => { const h = hotels.find(x=>x.id===editingHotelOptionHotelId); if(h && editingHotelOptionId && confirm('Supprimer cette option hôtel ?')) { h.options = h.options.filter(x=>x.id!==editingHotelOptionId); h.selected = Math.max(0, Math.min(h.selected || 0, h.options.length - 1)); closeModal('hotelOptionModal'); render(); setTimeout(()=>document.getElementById('hotel-'+editingHotelOptionHotelId)?.classList.add('open'),0); } };
+deleteHotelOptionBtn.onclick = () => {
+  const h = hotels.find(x=>x.id===editingHotelOptionHotelId);
+  if(!h || !editingHotelOptionId || !confirm('Supprimer cette option hôtel ?')) return;
+  const activeId = h.options[h.selected || 0]?.id;
+  h.options = h.options.filter(x=>x.id!==editingHotelOptionId);
+  const newIdx = activeId && activeId !== editingHotelOptionId ? h.options.findIndex(o => o.id === activeId) : -1;
+  h.selected = newIdx >= 0 ? newIdx : 0;
+  closeModal('hotelOptionModal'); render(); setTimeout(()=>document.getElementById('hotel-'+editingHotelOptionHotelId)?.classList.add('open'),0);
+};
 
 search.oninput = renderList;
 categoryFilter.onchange = renderList;
@@ -840,7 +918,7 @@ function scheduleAutoSync(){
 addItemBtn.onclick = () => openItem();
 addHotelBtn.onclick = () => openHotel();
 toolsBtn.onclick = () => { jsonBox.value = JSON.stringify(plannerData(), null, 2); setCloudUi(getCloudId()); setLiveUi(); if(typeof liveLink !== 'undefined') liveLink.value = ''; openModal('toolsModal'); };
-copyJsonBtn.onclick = async () => { jsonBox.value = JSON.stringify(plannerData(), null, 2); await navigator.clipboard?.writeText(jsonBox.value).catch(()=>{}); };
+copyJsonBtn.onclick = async () => { jsonBox.value = JSON.stringify(plannerData(), null, 2); await copyToClipboard(jsonBox.value); };
 downloadJsonBtn.onclick = () => { const blob = new Blob([JSON.stringify(plannerData(),null,2)], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'festival-trip-planner.json'; a.click(); URL.revokeObjectURL(a.href); };
 importJsonBtn.onclick = () => { try { const parsed = JSON.parse(jsonBox.value); const data = normalizeImportedData(parsed); state = mergeMissingItems(data.items); hotels = data.hotels; hotels.forEach(normalizeHotel); closeModal('toolsModal'); render(); } catch(e) { alert('Import impossible: ' + e.message); } };
 cloudSaveBtn.onclick = async () => {
@@ -873,7 +951,7 @@ cloudLoadBtn.onclick = async () => {
 copyCloudLinkBtn.onclick = async () => {
   const id = getCloudId();
   if(!id) { setCloudStatus('Crée d’abord un lien portable.', 'bad'); return; }
-  const link = cloudSyncUrl(id); setCloudUi(id); await navigator.clipboard?.writeText(link).catch(()=>{}); setCloudStatus(`Lien mobile copié ✓`, 'good');
+  const link = cloudSyncUrl(id); setCloudUi(id); const ok = await copyToClipboard(link); setCloudStatus(ok ? `Lien mobile copié ✓` : `Copie impossible — copie le lien manuellement.`, ok ? 'good' : 'bad');
 };
 liveSaveBtn.onclick = async () => {
   try {
@@ -900,8 +978,8 @@ copyLiveLinkBtn.onclick = async () => {
     setLiveStatus('Création du lien live protégé…');
     const link = await buildLiveLink();
     if(typeof liveLink !== 'undefined') liveLink.value = link;
-    await navigator.clipboard?.writeText(link).catch(()=>{});
-    setLiveStatus('Lien live protégé copié ✓ ouvre-le en navigation privée pour charger la synchro Cloudflare.', 'good');
+    const ok = await copyToClipboard(link);
+    setLiveStatus(ok ? 'Lien live copié ✓ ouvre-le pour charger la synchro Cloudflare.' : 'Copie impossible — copie le lien manuellement depuis le champ.', ok ? 'good' : 'bad');
   } catch(e) { setLiveStatus(`Lien live impossible : ${e.message}`, 'bad'); }
 };
 resetBtn.onclick = () => { if(confirm('Reset vers la liste démo ?')) { state = structuredClone(defaultItems); hotels = structuredClone(defaultLodgings); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HOTEL_STORAGE_KEY); closeModal('toolsModal'); render(); } };
