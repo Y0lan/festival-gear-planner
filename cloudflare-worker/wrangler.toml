@@ -1,0 +1,16 @@
+name = "festival-gear-planner-sync"
+main = "src/worker.js"
+compatibility_date = "2026-05-12"
+account_id = "3ca848bd8733f2de02646114ba9ec19b"
+
+# Create this KV namespace with:
+# npx wrangler kv namespace create PLANNER_KV
+# Then replace the id below.
+[[kv_namespaces]]
+binding = "PLANNER_KV"
+id = "7daf9057960f4dcfb3519ba73676e97f"
+
+[vars]
+# Optional simple shared write/read token. Set a real value with:
+# npx wrangler secret put SYNC_TOKEN
+# If omitted, any client with the trip id can read/write.

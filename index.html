@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Festival Gear Planner</title>
+  <style>
+    :root {
+      --bg: #090a0d;
+      --panel: #101219;
+      --panel-2: #151822;
+      --panel-3: #1c2130;
+      --text: #f1f3f7;
+      --muted: #949baa;
+      --faint: #555d6e;
+      --border: #282e3d;
+      --accent: #a4ff3f;
+      --accent-2: #64d2ff;
+      --warn: #ffd166;
+      --danger: #ff5e78;
+      --ok: #48d597;
+      --shadow: 0 18px 60px rgba(0,0,0,.42);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { background: var(--bg); color: var(--text); font-family: var(--font); }
+    body { margin: 0; min-height: 100vh; background:
+      radial-gradient(circle at 15% -5%, rgba(164,255,63,.14), transparent 32rem),
+      radial-gradient(circle at 90% 10%, rgba(100,210,255,.11), transparent 28rem),
+      linear-gradient(180deg, #090a0d 0%, #0b0d12 55%, #08090c 100%);
+    }
+    button, input, select, textarea { font: inherit; }
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .app { max-width: 1440px; margin: 0 auto; padding: 28px; }
+    .hero { display: grid; grid-template-columns: 1.3fr .7fr; gap: 18px; align-items: stretch; margin-bottom: 18px; }
+    .title-card, .summary-card, .toolbar, .item, .hotel-card, .modal-card { border: 1px solid var(--border); background: rgba(16,18,25,.86); backdrop-filter: blur(18px); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .title-card { padding: 28px; position: relative; overflow: hidden; }
+    .title-card:after { content: ""; position: absolute; right: -80px; top: -80px; width: 220px; height: 220px; background: conic-gradient(from 200deg, transparent, rgba(164,255,63,.20), transparent 65%); border-radius: 999px; }
+    h1 { margin: 0 0 10px; font-size: clamp(32px, 5vw, 64px); line-height: .92; letter-spacing: -.06em; }
+    .subtitle { color: var(--muted); font-size: 16px; max-width: 780px; line-height: 1.5; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .pill { border: 1px solid var(--border); background: #0c0e14; color: var(--muted); padding: 7px 10px; border-radius: 999px; font-size: 12px; }
+    .pill strong { color: var(--text); font-weight: 650; }
+
+    .summary-card { padding: 20px; display: grid; gap: 12px; }
+    .metric { padding: 14px; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    .metric-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+    .metric-value { margin-top: 4px; font-size: 28px; font-weight: 800; letter-spacing: -.03em; }
+    .metric-sub { margin-top: 2px; color: var(--muted); font-size: 12px; }
+
+    .toolbar { position: sticky; top: 12px; z-index: 20; padding: 12px; display: grid; grid-template-columns: 1fr auto auto auto auto; gap: 10px; align-items: center; margin-bottom: 18px; }
+    .search, select, input, textarea { width: 100%; color: var(--text); background: #0b0d12; border: 1px solid var(--border); border-radius: 12px; min-height: 42px; padding: 10px 12px; outline: none; }
+    textarea { min-height: 120px; resize: vertical; line-height: 1.5; font-size: 16px; }
+    textarea.note-textarea { min-height: 150px; font-size: 17px; line-height: 1.55; padding: 14px 16px; }
+    .search:focus, select:focus, input:focus, textarea:focus { border-color: rgba(164,255,63,.65); box-shadow: 0 0 0 3px rgba(164,255,63,.09); }
+    .btn { min-height: 42px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2); color: var(--text); padding: 0 14px; cursor: pointer; font-weight: 700; white-space: nowrap; }
+    .btn:hover { border-color: #465065; background: #1b2030; }
+    .btn.primary { background: var(--accent); color: #0a0c0b; border-color: var(--accent); }
+    .btn.danger { color: #ffdce3; border-color: rgba(255,94,120,.35); background: rgba(255,94,120,.08); }
+    .btn.ghost { background: transparent; }
+    .btn.small { min-height: 32px; padding: 0 10px; font-size: 12px; border-radius: 10px; }
+
+    .category { margin: 22px 0 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .category h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+    .category .cat-meta { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+
+    .items { display: grid; gap: 12px; }
+    .item { overflow: hidden; }
+    .item-head { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 14px; cursor: pointer; }
+    .check { width: 26px; height: 26px; border: 1px solid var(--border); border-radius: 8px; display: grid; place-items: center; color: transparent; background: #090b10; }
+    .item.selected .check { color: #08100a; background: var(--accent); border-color: var(--accent); }
+    .item.skipped { opacity: .54; }
+    .item.skipped .item-title { text-decoration: line-through; color: var(--muted); }
+    .item-title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+    .item-desc { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .item-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--border); background: #0b0d12; border-radius: 999px; padding: 5px 8px; white-space: nowrap; }
+    .tag.ok { color: #dfffee; border-color: rgba(72,213,151,.35); background: rgba(72,213,151,.08); }
+    .tag.buy { color: #ecffd8; border-color: rgba(164,255,63,.35); background: rgba(164,255,63,.08); }
+    .tag.rent { color: #e2f6ff; border-color: rgba(100,210,255,.35); background: rgba(100,210,255,.08); }
+    .tag.loan { color: #fff0cb; border-color: rgba(255,209,102,.35); background: rgba(255,209,102,.08); }
+    .tag.audience { color: #efe8ff; border-color: rgba(180,140,255,.38); background: rgba(180,140,255,.09); }
+    .tag.owned { color: #dfffee; border-color: rgba(72,213,151,.42); background: rgba(72,213,151,.1); }
+    .ownership-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+    .own-btn { border:1px solid var(--border); background:#0b0d12; color:var(--muted); border-radius:999px; padding:8px 10px; font-size:12px; cursor:pointer; }
+    .own-btn.active { color:#10140d; background:var(--accent); border-color:rgba(164,255,63,.85); font-weight:800; }
+    .price { font-family: var(--mono); color: var(--text); font-weight: 800; }
+
+    .item-body { display: none; padding: 0 14px 14px 60px; border-top: 1px solid rgba(40,46,61,.75); }
+    .item.open .item-body { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; padding-top: 14px; }
+    .field { display: grid; gap: 6px; }
+    .field label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; }
+    .span-2 { grid-column: span 2; } .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+
+    .choices { display: grid; gap: 8px; margin-top: 12px; }
+    .choice { display: grid; grid-template-columns: 34px 1.1fr .8fr 110px 80px auto; gap: 8px; align-items: center; padding: 10px; border-radius: 14px; background: #0c0e14; border: 1px solid var(--border); }
+    .choice.active { border-color: rgba(164,255,63,.65); background: rgba(164,255,63,.06); }
+    .choice input[type="radio"] { width: 18px; height: 18px; accent-color: var(--accent); }
+    .choice-title { font-weight: 750; font-size: 16px; }
+    .choice-note { color: var(--muted); font-size: 14px; margin-top: 4px; line-height: 1.35; }
+    .choice a { font-size: 12px; word-break: break-all; }
+    .choice-actions { display: flex; gap: 6px; justify-content: flex-end; }
+    .empty { color: var(--muted); border: 1px dashed var(--border); padding: 14px; border-radius: 14px; text-align: center; }
+    .sync-status { color: var(--muted); font-size: 13px; line-height: 1.35; margin-top: 8px; }
+    .sync-status.good { color: #bfff8b; }
+    .sync-status.bad { color: #ff9aa2; }
+
+    .hotel-section { margin-top: 28px; }
+    .section-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin: 28px 0 12px; }
+    .section-top h2 { margin:0; font-size:22px; letter-spacing:-.03em; }
+    .section-sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .hotel-list { display:grid; gap:12px; }
+    .hotel-card { padding: 0; overflow:hidden; }
+    .hotel-head { padding: 14px; display:grid; grid-template-columns: 1.1fr .8fr .65fr auto; gap: 12px; align-items:center; cursor:pointer; }
+    .hotel-body { display:none; padding: 0 14px 14px; border-top: 1px solid rgba(40,46,61,.75); }
+    .hotel-card.open .hotel-body { display:block; }
+    .hotel-name { font-weight: 850; font-size: 17px; }
+    .hotel-meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .hotel-dates { font-family: var(--mono); font-size: 13px; color: var(--text); }
+    .hotel-note { color: var(--muted); font-size: 14px; line-height: 1.35; margin-top: 6px; }
+    .hotel-actions { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+
+    .footer { margin: 26px 0 10px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .modal { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; padding: 20px; background: rgba(0,0,0,.68); }
+    .modal.open { display: grid; }
+    .modal-card { width: min(920px, 100%); max-height: 88vh; overflow: auto; padding: 18px; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .modal-head h3 { margin: 0; font-size: 22px; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: 1fr; }
+      .toolbar { grid-template-columns: 1fr 1fr; }
+      .choice { grid-template-columns: 28px 1fr; }
+      .choice > * { min-width: 0; }
+      .choice .price, .choice-actions { grid-column: 2; justify-content: flex-start; }
+      .hotel-head { grid-template-columns: 1fr; }
+      .hotel-actions { justify-content:flex-start; }
+      .item-head { grid-template-columns: 34px 1fr; }
+      .item-meta { grid-column: 2; justify-content: flex-start; }
+      .item-body { padding-left: 14px; }
+      .span-2, .span-3, .span-4, .span-5, .span-6, .span-8 { grid-column: span 12; }
+    }
+    @media (max-width: 620px) {
+      .app { padding: 14px; }
+      .toolbar { position: static; grid-template-columns: 1fr; }
+      h1 { font-size: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <div class="title-card">
+        <h1>Festival Gear Planner</h1>
+        <p class="subtitle">Liste vivante pour ton voyage : tu pars large, tu retires au fur et à mesure, tu choisis achat / location / prêt ami, tu gardes les liens, les notes, les alternatives, et le total se calcule automatiquement.</p>
+        <div class="pill-row">
+          <span class="pill"><strong>Offline-first</strong> localStorage</span>
+          <span class="pill"><strong>Multi-choix</strong> par objet</span>
+          <span class="pill"><strong>Export</strong> JSON</span>
+          <span class="pill"><strong>Prix auto</strong> limité sans backend</span>
+        </div>
+      </div>
+      <aside class="summary-card">
+        <div class="metric"><div class="metric-label">Total achats sélectionnés</div><div class="metric-value" id="totalCost">0 €</div><div class="metric-sub" id="totalSub">hors location/prêt/skip</div></div>
+        <div class="metric"><div class="metric-label">Poids estimé sélectionné</div><div class="metric-value" id="totalWeight">0 kg</div><div class="metric-sub">poids à sec, eau non incluse</div></div>
+        <div class="metric"><div class="metric-label">Progression matos</div><div class="metric-value" id="progress">0/0</div><div class="metric-sub" id="progressSub">items actifs / total</div></div>
+        <div class="metric"><div class="metric-label">Nuits hôtel / logement</div><div class="metric-value" id="hotelNights">0</div><div class="metric-sub" id="hotelSub">0 € logement</div></div>
+      </aside>
+    </section>
+
+    <section class="toolbar">
+      <input class="search" id="search" placeholder="Rechercher : tente, eau, Bergfreunde, Chrome..." />
+      <select id="categoryFilter" aria-label="Filtre catégorie"></select>
+      <select id="statusFilter" aria-label="Filtre statut">
+        <option value="all">Tous statuts</option>
+        <option value="buy">Achat</option>
+        <option value="rent">Location</option>
+        <option value="loan">Prêt ami</option>
+        <option value="already">Déjà OK</option>
+        <option value="skip">Retiré</option>
+      </select>
+      <button class="btn" id="addItemBtn">+ Item</button>
+      <button class="btn ghost" id="toolsBtn">Export / Import</button>
+    </section>
+
+    <section id="list"></section>
+
+    <section class="hotel-section">
+      <div class="section-top">
+        <div>
+          <h2>Hôtels / nuits / logements</h2>
+          <div class="section-sub">Organise tes périodes par ville, puis ajoute Option 1 / Option 2 / Option 3 avec lien chambre, prix, paiement et notes allergy/sleep avant de choisir.</div>
+        </div>
+        <button class="btn" id="addHotelBtn">+ Nuit / hôtel</button>
+      </div>
+      <div id="hotelList" class="hotel-list"></div>
+    </section>
+
+    <p class="footer">Note prix auto : un site 100% statique ne peut pas fiablement lire les prix de Bergfreunde/Decathlon/Amazon à cause du CORS, JavaScript dynamique et anti-bot. Ici tu mets le prix manuellement dans chaque choix. Si tu veux du vrai auto-refresh des prix, il faudra une petite fonction backend/proxy plus tard.</p>
+  </main>
+
+  <div class="modal" id="itemModal">
+    <div class="modal-card">
+      <div class="modal-head"><h3 id="itemModalTitle">Item</h3><button class="btn small" onclick="closeModal('itemModal')">Fermer</button></div>
+      <div class="grid">
+        <div class="field span-4"><label>Nom</label><input id="mName"></div>
+        <div class="field span-4"><label>Catégorie</label><input id="mCategory"></div>
+        <div class="field span-2"><label>Statut</label><select id="mStatus"><option value="buy">Achat</option><option value="rent">Location</option><option value="loan">Prêt ami</option><option value="already">Déjà OK</option><option value="skip">Retiré</option></select></div>
+        <div class="field span-2"><label>Pour qui</label><select id="mAudience"><option value="yolan">Yolan uniquement</option><option value="both">Quentin + Yolan</option></select></div>
+        <div class="field span-2"><label>Possession</label><select id="mOwnership"><option value="none">À acheter / pas encore</option><option value="yolan">Yolan l’a pour lui</option><option value="quentin">Quentin l’a pour lui</option><option value="both">On l’a pour les deux</option></select></div>
+        <div class="field span-2"><label>Poids kg</label><input id="mWeight" type="number" step="0.01"></div>
+        <div class="field span-12"><label>Description</label><input id="mDesc"></div>
+        <div class="field span-12"><label>Note détail</label><textarea id="mNote"></textarea></div>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+        <button class="btn danger" id="deleteItemBtn">Supprimer</button>
+        <button class="btn primary" id="saveItemBtn">Sauver</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="choiceModal">
+    <div class="modal-card">
+      <div class="modal-head"><h3 id="choiceModalTitle">Choix</h3><button class="btn small" onclick="closeModal('choiceModal')">Fermer</button></div>
+      <div class="grid">
+        <div class="field span-5"><label>Nom option</label><input id="cName"></div>
+        <div class="field span-3"><label>Site / vendeur</label><input id="cSite"></div>
+        <div class="field span-2"><label>Prix €</label><input id="cPrice" type="number" step="0.01"></div>
+        <div class="field span-2"><label>Poids kg</label><input id="cWeight" type="number" step="0.01"></div>
+        <div class="field span-12"><label>Lien</label><input id="cUrl" placeholder="https://..."></div>
+        <div class="field span-12"><label>Notes pour comparer</label><textarea id="cNote"></textarea></div>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+        <button class="btn danger" id="deleteChoiceBtn">Supprimer</button>
+        <button class="btn primary" id="saveChoiceBtn">Sauver</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="toolsModal">
+    <div class="modal-card">
+      <div class="modal-head"><h3>Export / Import</h3><button class="btn small" onclick="closeModal('toolsModal')">Fermer</button></div>
+      <div class="grid">
+        <div class="field span-12"><label>Lien portable cross-device</label><input id="cloudId" placeholder="colle ici un code/lien portable, ou ouvre directement un lien #data=..."></div>
+        <div class="field span-12"><label>Lien à ouvrir sur téléphone</label><input id="cloudLink" readonly placeholder="Créer un lien portable pour transporter tes edits sur mobile"></div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:10px;">
+        <button class="btn" id="cloudSaveBtn">Créer lien portable</button>
+        <button class="btn" id="cloudLoadBtn">Charger lien/code</button>
+        <button class="btn" id="copyCloudLinkBtn">Copier lien mobile</button>
+      </div>
+      <div class="sync-status" id="cloudStatus">Mode portable : les edits sont encodés dans le lien. Pour sync live, utilise les champs Cloudflare ci-dessous.</div>
+      <div class="grid" style="margin-top:14px;">
+        <div class="field span-6"><label>Cloudflare Worker URL</label><input id="liveEndpoint" placeholder="https://festival-gear-planner-sync...workers.dev"></div>
+        <div class="field span-3"><label>Trip ID</label><input id="liveTripId" placeholder="berlin-2026"></div>
+        <div class="field span-3"><label>Sync token</label><input id="liveToken" type="password" placeholder="Bearer token"></div>
+        <div class="field span-12"><label style="display:flex; gap:8px; align-items:center; text-transform:none; letter-spacing:0; font-size:13px;"><input id="liveAutoSync" type="checkbox" checked style="width:auto; accent-color:var(--accent);"> Auto-sync Cloudflare à chaque changement</label></div>
+        <div class="field span-12"><label>Lien live protégé</label><input id="liveLink" readonly placeholder="Créer un lien live pour ouvrir la même synchro en navigation privée"></div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:10px;">
+        <button class="btn primary" id="liveSaveBtn">Save to Cloudflare</button>
+        <button class="btn" id="liveLoadBtn">Load from Cloudflare</button>
+        <button class="btn" id="copyLiveLinkBtn">Créer/copier lien live</button>
+      </div>
+      <div class="sync-status" id="liveStatus">Cloudflare live sync prêt : endpoint + trip berlin-2026.</div>
+      <div class="grid" style="margin-top:14px;">
+        <div class="field span-12"><label>Données JSON</label><textarea id="jsonBox" style="min-height:280px; font-family:var(--mono); font-size:12px;"></textarea></div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:14px;">
+        <button class="btn" id="copyJsonBtn">Copier JSON actuel</button>
+        <button class="btn" id="downloadJsonBtn">Télécharger JSON</button>
+        <button class="btn" id="importJsonBtn">Importer JSON collé</button>
+        <button class="btn danger" id="resetBtn">Reset démo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="hotelModal">
+    <div class="modal-card">
+      <div class="modal-head"><h3 id="hotelModalTitle">Nuit / hôtel</h3><button class="btn small" onclick="closeModal('hotelModal')">Fermer</button></div>
+      <div class="grid">
+        <div class="field span-5"><label>Nom hôtel / logement</label><input id="hName" placeholder="ex: Hotel Berlin Mitte"></div>
+        <div class="field span-4"><label>Ville / zone</label><input id="hCity" placeholder="Berlin, Varsovie..."></div>
+        <div class="field span-3"><label>Pour qui</label><select id="hAudience"><option value="yolan">Yolan uniquement</option><option value="both">Quentin + Yolan</option></select></div>
+        <div class="field span-3"><label>Check-in</label><input id="hFrom" type="date"></div>
+        <div class="field span-3"><label>Check-out</label><input id="hTo" type="date"></div>
+        <div class="field span-2"><label>Nuits</label><input id="hNights" type="number" min="0" step="1"></div>
+        <div class="field span-4"><label>Statut</label><select id="hStatus"><option value="idea">Idée</option><option value="shortlist">Shortlist</option><option value="booked">Réservé</option><option value="paid">Payé</option><option value="cancelled">Annulé</option></select></div>
+        <div class="field span-3"><label>Prix total €</label><input id="hPrice" type="number" step="0.01"></div>
+        <div class="field span-3"><label>Paiement</label><select id="hPayment"><option value="unknown">À vérifier</option><option value="pay_property">Pay at property</option><option value="prepaid">Prépayé</option><option value="free_cancel">Annulation gratuite</option><option value="friend">Chez ami / gratuit</option></select></div>
+        <div class="field span-6"><label>Site</label><input id="hSite" placeholder="official / booking / hostel..."></div>
+        <div class="field span-12"><label>Lien réservation</label><input id="hUrl" placeholder="https://..."></div>
+        <div class="field span-12"><label>Notes sommeil / allergie / paiement</label><textarea class="note-textarea" id="hNote" placeholder="Hard floors/no carpet, blackout curtains, quiet high-floor room, breakfast, preauth, check-in time..."></textarea></div>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+        <button class="btn danger" id="deleteHotelBtn">Supprimer</button>
+        <button class="btn primary" id="saveHotelBtn">Sauver</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="hotelOptionModal">
+    <div class="modal-card">
+      <div class="modal-head"><h3 id="hotelOptionModalTitle">Option hôtel</h3><button class="btn small" onclick="closeModal('hotelOptionModal')">Fermer</button></div>
+      <div class="grid">
+        <div class="field span-5"><label>Nom option / chambre</label><input id="hoName" placeholder="Option 1 - Hôtel X / chambre twin"></div>
+        <div class="field span-3"><label>Site</label><input id="hoSite" placeholder="official / booking..."></div>
+        <div class="field span-2"><label>Prix total €</label><input id="hoPrice" type="number" step="0.01"></div>
+        <div class="field span-2"><label>Statut</label><select id="hoStatus"><option value="option">Option</option><option value="favorite">Favori</option><option value="booked">Réservé</option><option value="rejected">Rejeté</option></select></div>
+        <div class="field span-12"><label>Lien chambre / réservation</label><input id="hoUrl" placeholder="https://..."></div>
+        <div class="field span-12"><label>Détails / notes</label><textarea class="note-textarea" id="hoNote" placeholder="Hard floors/no carpet, quiet room, breakfast, cancellation, pay-at-property, distance, check-in..."></textarea></div>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+        <button class="btn danger" id="deleteHotelOptionBtn">Supprimer</button>
+        <button class="btn primary" id="saveHotelOptionBtn">Sauver</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = 'festival-gear-planner-v1';
+const HOTEL_STORAGE_KEY = 'festival-gear-planner-hotels-v1';
+const CLOUD_ID_KEY = 'festival-gear-planner-cloud-id-v1';
+const LIVE_ENDPOINT_KEY = 'festival-gear-planner-live-endpoint-v1';
+const LIVE_TRIP_KEY = 'festival-gear-planner-live-trip-v1';
+const LIVE_TOKEN_KEY = 'festival-gear-planner-live-token-v1';
+const LIVE_AUTO_KEY = 'festival-gear-planner-live-auto-v1';
+const DEFAULT_LIVE_ENDPOINT = 'https://festival-gear-planner-sync.yolanmaldonado96.workers.dev';
+const DEFAULT_LIVE_TRIP = 'berlin-2026';
+const money = new Intl.NumberFormat('fr-FR', { style:'currency', currency:'EUR', maximumFractionDigits: 2 });
+
+const defaultItems = [
+  {id: uid(), category:'Sommeil / camp', name:'Tente principale', desc:'Tente blackout/confort pour dormir correctement.', status:'buy', note:'Gros volume, cohérent seulement avec van + chariot.', weight:6.3, selected:0, choices:[
+    choice('Quechua Air Seconds 3 Fresh & Black','Decathlon.de',280,6.3,'https://www.decathlon.de/','Confort max, montage rapide, lourde/volumineuse.'),
+    choice('Option plus légère trekking 2 places','Decathlon.de',150,3.0,'https://www.decathlon.de/','À considérer si marche longue depuis le van.')
+  ]},
+  {id: uid(), category:'Sommeil / camp', name:'Tapis de sol / footprint', desc:'Protection sol sous la tente.', status:'buy', note:'À garder pour festival : protège la tente, évite humidité/saleté.', weight:.9, selected:0, choices:[choice('Tapis de sol dédié Air Seconds 3','Decathlon.de',30,.9,'https://www.decathlon.de/','Prendre le modèle compatible exact avec la tente.')]},
+  {id: uid(), category:'Sommeil / camp', name:'Tarp / bâche 3x3', desc:'Ombre/pluie au camp.', status:'skip', note:'Premier item à retirer si mobilité prioritaire.', weight:2.3, selected:0, choices:[choice('Quechua Tarp 3 x 3 m','Decathlon.de',30,2.3,'https://www.decathlon.de/','Confort camp, mais lourd/bonus.')]},
+  {id: uid(), category:'Sommeil / camp', name:'Matelas', desc:'Priorité sommeil.', status:'buy', note:'Gros gain confort pour poids raisonnable.', weight:1.16, selected:0, choices:[
+    choice('Exped MegaMat Ultra MW','Bergfreunde',260.35,1.16,'https://www.bergfreunde.de/exped-megamat-ultra-isomatte/','10 cm, R 5.2, plus compact.'),
+    choice('Exped MegaMat Ultra LW','Bergfreunde',278.95,1.25,'https://www.bergfreunde.de/exped-megamat-ultra-isomatte/','Plus confortable si place dans le chariot/van.')
+  ]},
+  {id: uid(), category:'Sommeil / camp', name:'Sac de couchage', desc:'Nuit fraîche festival.', status:'buy', note:'10°C devrait couvrir été/festival, ajouter couche vêtement si froid.', weight:.7, selected:0, choices:[choice('Forclaz Trek 500 10°C','Decathlon.de',60,.7,'https://www.decathlon.de/','Bon rapport qualité/prix.')]},
+  {id: uid(), category:'Sommeil / camp', name:'Oreiller', desc:'Confort cou/sommeil.', status:'buy', note:'Regular plutôt que Small.', weight:.26, selected:0, choices:[choice('Therm-a-Rest Compressible Pillow Cinch Regular','Bergfreunde',34.95,.26,'https://www.bergfreunde.de/therm-a-rest-compressible-pillow-cinch-kissen/','Regular = bon compromis confort/volume.')]},
+  {id: uid(), category:'Sommeil / camp', name:'Bouchons sommeil', desc:'Vrai silence pour dormir en camping festival.', status:'buy', note:'Critique : les ER20/DJ protègent pour le son mais ne suffisent pas pour dormir. Prendre -25/-27 dB type Loop Quiet ou silicone Mack’s.', weight:.02, selected:0, choices:[
+    choice('Loop Quiet 2 Earplugs','Amazon.de',24.95,.02,'https://www.amazon.de/','Réutilisable, confortable, -24 dB environ. Bon choix sommeil festival.'),
+    choice('Mack’s Pillow Soft Silicone Earplugs','Amazon.de',8.95,.03,'https://www.amazon.de/','Plus cheap, très isolant, silicone malléable ; prendre plusieurs paires.')
+  ]},
+  {id: uid(), category:'Sommeil / camp', name:'Sac couchage liner / drap de soie', desc:'Hygiène + régulation température sur long séjour.', status:'buy', note:'Très utile sur 1,5 mois : garde le sac propre, ajoute confort peau, aide chaud/frais. Soie = premium léger ; coton/polycotton = moins cher mais plus lourd.', weight:.15, selected:0, choices:[
+    choice('Sea to Summit Silk Sleeping Bag Liner','Bergfreunde',89.95,.13,'https://www.bergfreunde.de/s/?searchparam=Sea%20to%20Summit%20Silk%20Liner','Premium léger/compact, plus cher que l’estimation mais meilleur ratio confort/poids.'),
+    choice('Sea to Summit Expander / Cotton Liner','Bergfreunde',39.95,.35,'https://www.bergfreunde.de/s/?searchparam=Sea%20to%20Summit%20Liner','Budget plus proche 40€, mais plus lourd/volumineux.')
+  ]},
+  {id: uid(), category:'Sommeil / camp', name:'Masque de sommeil profond', desc:'Bloquer lumière très tôt le matin.', status:'buy', note:'Solstice été : jour très tôt. Fresh & Black aide mais masque contour profond reste très utile pour récup DJ/festival.', weight:.05, selected:0, choices:[choice('Masque de sommeil 3D contour profond','Amazon.de',10,.05,'https://www.amazon.de/','Choisir modèle 3D/contour qui ne presse pas les paupières.')]},
+
+  {id: uid(), category:'Transport', name:'Sac à dos 80L', desc:'Porter vêtements + petits items depuis le van.', status:'buy', note:'L’objectif est mains libres, chariot pour gros volumes.', weight:2.3, selected:0, choices:[choice('Forclaz Trek 100 80L','Decathlon.de',100,2.3,'https://www.decathlon.de/','Bon prix, assez grand pour soft goods.')]},
+  {id: uid(), category:'Transport', name:'Chariot pliable', desc:'Indispensable si tu sors du van vers ton coin avec tout.', status:'buy', note:'Lourd sur papier mais rend le transfert faisable.', weight:8, selected:0, choices:[choice('Quechua chariot pliable 80L','Decathlon.de',70,8,'https://www.decathlon.de/','À garder sauf terrain impraticable.')]},
+
+  {id: uid(), category:'Sur soi / teuf', name:'Hydration vest', desc:'Eau + téléphone + essentials pendant danse/marche.', status:'buy', note:'Pas une poche CamelBak incluse ; 2 flasks frontales incluses.', weight:.32, selected:0, choices:[choice('Salomon Active Skin 4 Set','Bergfreunde',88.96,.32,'https://www.bergfreunde.de/salomon-active-skin-4-set-laufweste/','4 L, 2 x 500 ml flasks, choisir taille.')]},
+  {id: uid(), category:'Sur soi / teuf', name:'Sling / sacoche dark', desc:'Cash, papers, filtres, briquet, téléphone, rolling kit.', status:'buy', note:'Remplace Fjällräven : plus dark/techwear/festival.', weight:.35, selected:0, choices:[
+    choice('Chrome Mini Kadet 5 Black','Bergfreunde',75.95,.35,'https://www.bergfreunde.de/chrome-mini-kadet-5-umhaengetasche/','Meilleur choix : 5 L, robuste, festival, zips water-resistant.'),
+    choice('The North Face Borealis Sling Black','Bergfreunde',54.95,.3,'https://www.bergfreunde.de/the-north-face-borealis-sling-umhaengetasche/','Moins cher, 6 L, plus outdoor/street.'),
+    choice('Patagonia Black Hole Waist Pack 5 Black','Bergfreunde',79.95,.315,'https://www.bergfreunde.de/patagonia-black-hole-waist-pack-5-huefttasche/','Robuste, propre, moins teuf que Chrome.'),
+    choice('Arc’teryx Heliad Crossbody Black II','Bergfreunde',49.95,.125,'https://www.bergfreunde.de/arcteryx-heliad-crossbody-umhaengetasche/','Ultra léger/minimal, moins robuste festival.')
+  ]},
+
+  {id: uid(), category:'Hydratation', name:'Grosse bouteille camp', desc:'Eau fraîche/camp/van, pas pour danser.', status:'buy', note:'Transport vide depuis van si longue marche.', weight:.75, selected:0, choices:[choice('Klean Kanteen TKWide Vacuum Insulawith Loop Cap 1900 ml','Bergfreunde',71.20,.75,'https://www.bergfreunde.de/klean-kanteen-tkwide-vacuum-insulawith-loop-cap-isolierflasche/','Très solide, isolée, lourde pleine.')]},
+  {id: uid(), category:'Hydratation', name:'Réserve eau camp', desc:'Optionnel si pas de jerrycan dans le van.', status:'skip', note:'Ne prendre que si aucun bidon/jerrycan prévu.', weight:.2, selected:0, choices:[choice('HydraPak Seeker 4L','Bergfreunde',33.20,.2,'https://www.bergfreunde.de/hydrapak-seeker-4l-trinkflasche/','Réserve pliable camp, pas nécessaire si van équipé.')]},
+
+  {id: uid(), category:'Hygiène / soin', name:'Serviette microfibre', desc:'Douche/séchage rapide.', status:'buy', note:'Commencer avec 1 grande. Deuxième = luxe.', weight:.285, selected:0, choices:[choice('Sea to Summit Tek Towel L','Bergfreunde',27.95,.285,'https://www.bergfreunde.de/sea-to-summit-tek-towel-mikrofaserhandtuch/','60 x 120 cm, prendre x1 ou x2 selon envie.')]},
+  {id: uid(), category:'Hygiène / soin', name:'Trousse toilette suspendue', desc:'Organisation hygiène.', status:'skip', note:'Nice-to-have, pas essentiel.', weight:.08, selected:0, choices:[choice('Sea to Summit Ultra-Sil Hanging Toiletry Bag S','Bergfreunde',39.95,.08,'https://www.bergfreunde.de/sea-to-summit-ultra-sil-hanging-toiletry-bag-kulturbeutel/','Pratique mais cher pour ce que c’est.')]},
+  {id: uid(), category:'Hygiène / soin', name:'Dentifrice vegan', desc:'Hygiène base.', status:'buy', note:'Online plutôt que achat Berlin.', weight:.1, selected:0, choices:[choice('Ben & Anna Zahnpasta','Amazon.de / DM',5,.1,'https://www.amazon.de/','Vegan, prendre parfum simple.')]},
+  {id: uid(), category:'Hygiène / soin', name:'Gel douche', desc:'Doux / multiusage.', status:'buy', note:'Éviter trop parfumé si sensible.', weight:.28, selected:0, choices:[choice('Dr. Bronner’s Pure-Castile Lavender 240 ml','Amazon.de',12,.28,'https://www.amazon.de/','Multiusage, parfum lavande.'), choice('Weleda/Lavera Sensitive','DM / Amazon.de',8,.25,'https://www.dm.de/','Plus safe si peau sensible/parfum.')]},
+  {id: uid(), category:'Hygiène / soin', name:'Crème solaire SPF50 sport', desc:'Soleil festival.', status:'buy', note:'Prendre waterproof/sport.', weight:.15, selected:0, choices:[choice('Riemann P20 Sport SPF50','Amazon.de',15,.15,'https://www.amazon.de/','Bon choix sport/festival.'), choice('Ladival Sport SPF50','Amazon.de / DM',12,.15,'https://www.amazon.de/','Alternative solide.')]},
+  {id: uid(), category:'Hygiène / soin', name:'Mouchoirs / papier toilette', desc:'Consommable festival.', status:'buy', note:'Ne pas oublier, léger mais vital.', weight:.25, selected:0, choices:[choice('Tempo / camping toilet paper','DM / Amazon.de',5,.25,'https://www.amazon.de/','Choisir pack compact.')]},
+  {id: uid(), category:'Hygiène / soin', name:'Sacs poubelle solides', desc:'Camp propre / rangement sale.', status:'buy', note:'Prendre petits rouleaux résistants.', weight:.3, selected:0, choices:[choice('Müllbeutel reißfest 60L','DM / Amazon.de',5,.3,'https://www.amazon.de/','Sacs solides 60 L.')]},
+
+  {id: uid(), category:'Nutrition / recovery', name:'Électrolytes', desc:'Danse, chaleur, hydratation.', status:'buy', note:'Nuun si dispo, sinon High5/PowerBar.', weight:.25, selected:0, choices:[choice('nuun electrolyte tablets x3','Amazon.de',25,.25,'https://www.amazon.de/','Si disponible.'), choice('High5 ZERO electrolyte tablets','Amazon.de',18,.25,'https://www.amazon.de/','Alternative courante.')]},
+
+  {id: uid(), category:'Nettoyage gourde', name:'Brosse gourde Takeya', desc:'Nettoyer gourde 1.2L, bouchon, joints.', status:'buy', note:'Brosse longue + mini-brosses pour bouchon/paille.', weight:.25, selected:0, choices:[choice('OXO Good Grips Water Bottle Cleaning Set','Amazon.de',15,.25,'https://www.amazon.de/','Très bon choix pour Takeya.')]},
+  {id: uid(), category:'Nettoyage gourde', name:'Pastilles nettoyage bouteille', desc:'Odeurs, électrolytes, résidus.', status:'buy', note:'À utiliser après boissons sucrées/électrolytes.', weight:.15, selected:0, choices:[choice('Bottle Bright Cleaning Tablets','Amazon.de',10,.15,'https://www.amazon.de/','Nettoyage profond gourde/bouchon.')]},
+
+  {id: uid(), category:'Pharmacie / urgence', name:'Anti-démangeaisons moustiques', desc:'Moustiques Pologne en juin = probablement brutal.', status:'buy', note:'Petit tube/stick obligatoire. Vise gel antihistaminique ou après-piqûre. Utile aussi si camping humide.', weight:.05, selected:0, choices:[
+    choice('Fenistil Gel / anti-itch gel','DM / Apotheke / Amazon.de',6,.05,'https://www.amazon.de/','Classique Allemagne, vérifier tolérance peau.'),
+    choice('After Bite / bite relief stick','Amazon.de',5,.04,'https://www.amazon.de/','Format stick compact festival.')
+  ]},
+
+  {id: uid(), category:'Camp basics', name:'Lanterne LED tente', desc:'Lumière douce pour admin, lecture, rangement sous tente.', status:'buy', note:'On l’avait retirée mais c’est utile : chercher lampe compacte, rechargeable USB-C si possible, lumière chaude/ambiance. Goal Zero Crush si dispo.', weight:.1, selected:0, choices:[
+    choice('Goal Zero Crush Light','Bergfreunde / Amazon.de',20,.1,'https://www.amazon.de/','Ambiance + pratique, solaire/USB selon modèle. Vérifier dispo réelle.'),
+    choice('Forclaz / Quechua lampe camping rechargeable','Decathlon.de',15,.15,'https://www.decathlon.de/','Alternative Decathlon simple, souvent meilleur rapport prix.')
+  ]},
+  {id: uid(), category:'Camp basics', name:'Multi-câble USB-C / Lightning', desc:'Charge plusieurs devices sans multiplier les câbles.', status:'buy', note:'Critique si iPhone + USB-C + accessoires. Prendre câble court robuste, idéalement USB-C vers multi têtes. À garder dans sling ou trousse tech.', weight:.08, selected:0, choices:[choice('Multi charging cable USB-C / Lightning / Micro-USB','Amazon.de',15,.08,'https://www.amazon.de/','Choisir version robuste, pas trop longue, compatible charge rapide si besoin.')]},
+
+  {id: uid(), category:'Fumeur', name:'Papers', desc:'Papers + tips.', status:'buy', note:'Panier Drehmoment déjà validé.', weight:.25, selected:0, choices:[choice('Cartel Rolling Papers Bambus mit Tips box 24','Drehmoment',39.90,.25,'https://www.drehmoment-headshop.de/Cartel-Rolling-Papers-aus-Bambus-mit-Tips-130-mm-Box-a-24-Heftchen','24 carnets, tips inclus.')]},
+  {id: uid(), category:'Fumeur', name:'Filtres charbon', desc:'Filtres regular.', status:'buy', note:'Regular 9mm, pas slim.', weight:.18, selected:0, choices:[choice('PURIZE Regular Organic 9mm x250','Drehmoment',38.90,.18,'https://www.drehmoment-headshop.de/PURIZE-regular-organic-250-stueck','250 filtres, livraison gratuite avec Cartel.')]},
+  {id: uid(), category:'Fumeur', name:'Grinder premium', desc:'Premium, durable.', status:'buy', note:'À commander online chez 420 Queenz.', weight:.25, selected:0, choices:[choice('Santa Cruz Shredder Aluminium Grinder 4-teilig Schwarz','420 Queenz',79.95,.25,'https://www.420queenz.com/','Panier déjà testé, gratuit DE dès 79 €.')]},
+];
+
+const defaultLodgings = [
+  hotel('Berlin arrivée / reset', 'Berlin', '', '', 0, 'idea', 0, 'unknown', '', '', 'À remplir : où dormir avant/après van si besoin. Vérifier sol sans moquette, blackout, calme, paiement sur place / préautorisation.'),
+  hotel('Nuit retour / buffer', 'Berlin', '', '', 0, 'idea', 0, 'unknown', '', '', 'Option sécurité si arrivée tardive ou fin de séjour. Privilégier official site, cancellation flexible, hard floors.')
+];
+
+let state = mergeMissingItems(load());
+let hotels = loadHotels();
+let editingItemId = null;
+let editingChoiceItemId = null;
+let editingChoiceId = null;
+let editingHotelId = null;
+let editingHotelOptionHotelId = null;
+let editingHotelOptionId = null;
+
+function uid(){ return 'id-' + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4); }
+function choice(name, site, price, weight, url, note){ return { id: uid(), name, site, price, weight, url, note }; }
+function hotelOption(name, site, price, url, note, status='option'){ return { id: uid(), name, site, price, url, note, status }; }
+function hotel(name, city, from, to, nights, status, price, payment, site, url, note, audience='yolan'){ return { id: uid(), name, city, from, to, nights, status, price, payment, site, url, note, audience, selected:0, options:[] }; }
+function load(){
+  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch(e) {}
+  return structuredClone(defaultItems);
+}
+function mergeMissingItems(items){
+  const existing = new Set((items || []).map(i => i.name));
+  const merged = Array.isArray(items) ? items : [];
+  merged.forEach(i => { if (!i.audience) i.audience = 'yolan'; if (!i.ownership) i.ownership = 'none'; });
+  defaultItems.forEach(d => { if (!existing.has(d.name)) merged.push(structuredClone(d)); });
+  return merged;
+}
+function loadHotels(){
+  try { const raw = localStorage.getItem(HOTEL_STORAGE_KEY); if (raw) { const parsed = JSON.parse(raw); parsed.forEach(normalizeHotel); return parsed; } } catch(e) {}
+  return structuredClone(defaultLodgings).map(h => (normalizeHotel(h), h));
+}
+function normalizeHotel(h){
+  if (!h.audience) h.audience = 'yolan';
+  h.options ||= [];
+  if (!h.options.length && (h.url || h.price || h.site)) h.options.push(hotelOption(h.name || 'Option 1', h.site || '', Number(h.price || 0), h.url || '', h.note || '', h.status === 'booked' || h.status === 'paid' ? 'booked' : 'option'));
+  h.selected = Math.max(0, Math.min(Number(h.selected || 0), Math.max(0, h.options.length - 1)));
+}
+let autoSyncTimer = null;
+let suppressAutoSync = false;
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  localStorage.setItem(HOTEL_STORAGE_KEY, JSON.stringify(hotels));
+  scheduleAutoSync();
+}
+function plannerData(){ return {items: state, hotels, updatedAt: new Date().toISOString(), schema: 2}; }
+function cloudSyncUrl(id){ return `${location.origin}${location.pathname}#data=${encodeURIComponent(id)}`; }
+function liveSyncUrl(id){ return `${location.origin}${location.pathname}#live=${encodeURIComponent(id)}`; }
+function hashValue(name){
+  const prefix = `#${name}=`;
+  return location.hash.startsWith(prefix) ? decodeURIComponent(location.hash.slice(prefix.length)) : '';
+}
+function hashData(){ return hashValue('data'); }
+function hashLive(){ return hashValue('live'); }
+function getCloudId(){
+  const raw = (document.getElementById('cloudId')?.value || localStorage.getItem(CLOUD_ID_KEY) || hashData() || '').trim();
+  if(raw.includes('#data=')) return decodeURIComponent(raw.split('#data=')[1] || '').trim();
+  return raw;
+}
+function setCloudUi(id){
+  const cid = document.getElementById('cloudId');
+  const link = document.getElementById('cloudLink');
+  if (cid) cid.value = id || '';
+  if (link) link.value = id ? cloudSyncUrl(id) : '';
+}
+function setCloudStatus(msg, cls=''){
+  const el = document.getElementById('cloudStatus');
+  if (!el) return;
+  el.className = `sync-status ${cls}`.trim();
+  el.textContent = msg;
+}
+function normalizeImportedData(parsed){
+  if(Array.isArray(parsed)) return {items: parsed, hotels};
+  if(!parsed || !Array.isArray(parsed.items)) throw new Error('JSON doit contenir items[]');
+  return {items: parsed.items, hotels: Array.isArray(parsed.hotels) ? parsed.hotels : hotels, updatedAt: parsed.updatedAt};
+}
+async function encodePortable(data){
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  if('CompressionStream' in window) {
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+    const buf = await new Response(stream).arrayBuffer();
+    return 'gz.' + btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  return 'b64.' + btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function decodePortable(code){
+  const [kind, payload] = code.split('.', 2);
+  const b64 = (payload || code).replace(/-/g,'+').replace(/_/g,'/');
+  const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
+  if(kind === 'gz') {
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return JSON.parse(await new Response(stream).text());
+  }
+  return JSON.parse(decodeURIComponent(escape(bin)));
+}
+function fmtPrice(v){ return money.format(Number(v || 0)); }
+function fmtKg(v){ return `${Number(v || 0).toLocaleString('fr-FR', {maximumFractionDigits:2})} kg`; }
+function activeChoice(item){ return item.choices?.[item.selected || 0] || null; }
+function ownershipCovers(item){
+  const own = item.ownership || 'none';
+  if (own === 'both') return true;
+  if ((item.audience || 'yolan') === 'yolan' && own === 'yolan') return true;
+  return false;
+}
+function itemCost(item){ const ch = activeChoice(item); return item.status === 'buy' && ch && !ownershipCovers(item) ? Number(ch.price || 0) : 0; }
+function activeHotelOption(h){ return h.options?.[h.selected || 0] || null; }
+function hotelCost(h){ const opt = activeHotelOption(h); return h.status !== 'cancelled' ? Number((opt && opt.price) || h.price || 0) : 0; }
+function itemWeight(item){ const ch = activeChoice(item); return item.status !== 'skip' ? Number((ch && ch.weight) || item.weight || 0) : 0; }
+function choiceWebsite(choice){
+  if (!choice) return '';
+  if (choice.url) {
+    try {
+      const host = new URL(choice.url).hostname.replace(/^www\./, '');
+      return host || choice.site || '';
+    } catch(e) {}
+  }
+  return choice.site || '';
+}
+function statusLabel(s){ return ({buy:'Achat', rent:'Location', loan:'Prêt ami', already:'Déjà OK', skip:'Retiré'})[s] || s; }
+function statusClass(s){ return ({buy:'buy', rent:'rent', loan:'loan', already:'ok', skip:''})[s] || ''; }
+function audienceLabel(a){ return ({yolan:'Yolan uniquement', both:'Quentin + Yolan'})[a || 'yolan'] || 'Yolan uniquement'; }
+function ownershipLabel(o){ return ({none:'Pas encore', yolan:'Yolan l’a pour lui', quentin:'Quentin l’a pour lui', both:'On l’a pour les deux'})[o || 'none'] || 'Pas encore'; }
+function ownershipButton(item, value, label){ return `<button class="own-btn ${(item.ownership||'none')===value?'active':''}" onclick="setOwnership('${item.id}','${value}')">${label}</button>`; }
+
+function render(){
+  save();
+  renderFilters();
+  renderList();
+  renderHotels();
+  renderSummary();
+}
+function renderFilters(){
+  const sel = document.getElementById('categoryFilter');
+  const current = sel.value || 'all';
+  const cats = ['all', ...Array.from(new Set(state.map(i => i.category))).sort()];
+  sel.innerHTML = cats.map(c => `<option value="${esc(c)}">${c === 'all' ? 'Toutes catégories' : esc(c)}</option>`).join('');
+  sel.value = cats.includes(current) ? current : 'all';
+}
+function getFiltered(){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const cat = document.getElementById('categoryFilter').value || 'all';
+  const st = document.getElementById('statusFilter').value || 'all';
+  return state.filter(item => {
+    const hay = [item.name,item.desc,item.category,item.note,...(item.choices||[]).flatMap(c=>[c.name,c.site,c.note,c.url])].join(' ').toLowerCase();
+    return (!q || hay.includes(q)) && (cat === 'all' || item.category === cat) && (st === 'all' || item.status === st);
+  });
+}
+function renderList(){
+  const root = document.getElementById('list');
+  const filtered = getFiltered();
+  if (!filtered.length) { root.innerHTML = `<div class="empty">Aucun item avec ces filtres.</div>`; return; }
+  const groups = new Map();
+  filtered.forEach(i => { if(!groups.has(i.category)) groups.set(i.category, []); groups.get(i.category).push(i); });
+  root.innerHTML = Array.from(groups.entries()).map(([cat, items]) => {
+    const subtotal = items.reduce((a,i)=>a+itemCost(i),0);
+    const weight = items.reduce((a,i)=>a+itemWeight(i),0);
+    return `<div class="category"><h2>${esc(cat)}</h2><div class="cat-meta">${items.length} items · ${fmtPrice(subtotal)} · ${fmtKg(weight)}</div></div><div class="items">${items.map(renderItem).join('')}</div>`;
+  }).join('');
+}
+function renderItem(item){
+  const ch = activeChoice(item);
+  const selected = item.status !== 'skip';
+  const choicesHtml = (item.choices||[]).length ? item.choices.map((c, idx) => `
+    <div class="choice ${idx === (item.selected||0) ? 'active' : ''}">
+      <input type="radio" ${idx === (item.selected||0) ? 'checked' : ''} onchange="selectChoice('${item.id}', ${idx})">
+      <div><div class="choice-title">${esc(c.name)}</div><div class="choice-note">${esc(c.note || '')}</div></div>
+      <div><div>${esc(choiceWebsite(c))}</div>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noreferrer">ouvrir lien</a>` : ''}</div>
+      <div class="price">${fmtPrice(c.price)}</div>
+      <div>${fmtKg(c.weight)}</div>
+      <div class="choice-actions"><button class="btn small" onclick="event.stopPropagation(); openChoice('${item.id}','${c.id}')">Éditer</button></div>
+    </div>`).join('') : '<div class="empty">Aucun choix. Ajoute un lien / option.</div>';
+
+  return `<article class="item ${selected ? 'selected' : 'skipped'}" id="item-${item.id}">
+    <div class="item-head" onclick="toggleItem('${item.id}')">
+      <div class="check">✓</div>
+      <div><h3 class="item-title">${esc(item.name)}</h3><p class="item-desc">${esc(item.desc || '')}</p></div>
+      <div class="item-meta">
+        <span class="tag ${statusClass(item.status)}">${statusLabel(item.status)}</span>
+        <span class="tag audience">${audienceLabel(item.audience)}</span>
+        <span class="tag owned">${ownershipLabel(item.ownership)}</span>
+        ${ch ? `<span class="price">${fmtPrice(itemCost(item))}</span><span class="tag">${fmtKg(itemWeight(item))}</span>` : ''}
+      </div>
+    </div>
+    <div class="item-body">
+      <div class="grid">
+        <div class="field span-3"><label>Statut</label><select onchange="setStatus('${item.id}', this.value)"><option value="buy" ${item.status==='buy'?'selected':''}>Achat</option><option value="rent" ${item.status==='rent'?'selected':''}>Location</option><option value="loan" ${item.status==='loan'?'selected':''}>Prêt ami</option><option value="already" ${item.status==='already'?'selected':''}>Déjà OK</option><option value="skip" ${item.status==='skip'?'selected':''}>Retiré</option></select></div>
+        <div class="field span-3"><label>Pour qui</label><select onchange="setAudience('${item.id}', this.value)"><option value="yolan" ${(item.audience||'yolan')==='yolan'?'selected':''}>Yolan uniquement</option><option value="both" ${item.audience==='both'?'selected':''}>Quentin + Yolan</option></select></div>
+        <div class="field span-12"><label>Qui l’a déjà ?</label><div class="ownership-row">
+          ${ownershipButton(item,'none','Pas encore')}
+          ${ownershipButton(item,'yolan','I have for me (Yolan)')}
+          ${ownershipButton(item,'quentin','Quentin has for him')}
+          ${ownershipButton(item,'both','We have for both')}
+        </div></div>
+        <div class="field span-12"><label>Note détail</label><textarea class="note-textarea" onchange="setNote('${item.id}', this.value)">${esc(item.note || '')}</textarea></div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+        <button class="btn small" onclick="event.stopPropagation(); openItem('${item.id}')">Éditer item</button>
+        <button class="btn small" onclick="event.stopPropagation(); openChoice('${item.id}')">+ Choix/lien</button>
+        ${ch?.url ? `<a class="btn small" style="display:inline-flex;align-items:center;" href="${esc(ch.url)}" target="_blank" rel="noreferrer">Commander le choix sélectionné</a>` : ''}
+      </div>
+      <div class="choices">${choicesHtml}</div>
+    </div>
+  </article>`;
+}
+function renderSummary(){
+  const active = state.filter(i => i.status !== 'skip');
+  const buy = state.filter(i => i.status === 'buy');
+  const total = state.reduce((a,i)=>a+itemCost(i),0);
+  const weight = state.reduce((a,i)=>a+itemWeight(i),0);
+  const hotelTotal = hotels.filter(h=>h.status !== 'cancelled').reduce((a,h)=>a+hotelCost(h),0);
+  const nights = hotels.filter(h=>h.status !== 'cancelled').reduce((a,h)=>a+hotelNights(h),0);
+  document.getElementById('totalCost').textContent = fmtPrice(total);
+  document.getElementById('totalWeight').textContent = fmtKg(weight);
+  document.getElementById('progress').textContent = `${active.length}/${state.length}`;
+  document.getElementById('progressSub').textContent = `${buy.length} achats · ${state.filter(i=>i.status==='skip').length} retirés`;
+  document.getElementById('hotelNights').textContent = String(nights);
+  document.getElementById('hotelSub').textContent = `${fmtPrice(hotelTotal)} logement · ${hotels.length} lignes`;
+  document.getElementById('totalSub').textContent = `matos seulement · + ${fmtPrice(hotelTotal)} logement`;
+}
+
+function hotelNights(h){
+  if (Number(h.nights || 0) > 0) return Number(h.nights || 0);
+  if (h.from && h.to) {
+    const a = new Date(h.from + 'T00:00:00');
+    const b = new Date(h.to + 'T00:00:00');
+    const d = Math.round((b-a)/86400000);
+    return d > 0 ? d : 0;
+  }
+  return 0;
+}
+function hotelStatusLabel(s){ return ({idea:'Idée', shortlist:'Shortlist', booked:'Réservé', paid:'Payé', cancelled:'Annulé'})[s] || s; }
+function paymentLabel(s){ return ({unknown:'Paiement à vérifier', pay_property:'Pay at property', prepaid:'Prépayé', free_cancel:'Annulation gratuite', friend:'Chez ami / gratuit'})[s] || s; }
+function renderHotels(){
+  const root = document.getElementById('hotelList');
+  if (!root) return;
+  if (!hotels.length) { root.innerHTML = '<div class="empty">Aucune nuit/logement. Ajoute tes nuits avant/après festival.</div>'; return; }
+  root.innerHTML = hotels.map(h => {
+    const opt = activeHotelOption(h);
+    const optionsHtml = (h.options||[]).length ? h.options.map((o, idx) => `
+      <div class="choice ${idx === (h.selected||0) ? 'active' : ''}">
+        <input type="radio" ${idx === (h.selected||0) ? 'checked' : ''} onchange="selectHotelOption('${h.id}', ${idx})">
+        <div><div class="choice-title">${esc(o.name || 'Option hôtel')}</div><div class="choice-note">${esc(o.note || '')}</div></div>
+        <div><div>${esc(choiceWebsite(o))}</div>${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noreferrer">ouvrir lien</a>` : ''}</div>
+        <div class="price">${fmtPrice(o.price)}</div>
+        <div><span class="tag">${esc(o.status || 'option')}</span></div>
+        <div class="choice-actions"><button class="btn small" onclick="event.stopPropagation(); openHotelOption('${h.id}','${o.id}')">Éditer</button></div>
+      </div>`).join('') : '<div class="empty">Aucune option hôtel. Ajoute Option 1 / Option 2 avec les liens chambre.</div>';
+    return `
+    <article class="hotel-card ${h.status === 'cancelled' ? 'skipped' : ''}" id="hotel-${h.id}">
+      <div class="hotel-head" onclick="toggleHotel('${h.id}')">
+        <div>
+          <div class="hotel-name">${esc(h.name || 'Logement sans nom')}</div>
+          <div class="hotel-meta">${esc(h.city || 'Ville à préciser')} · ${hotelStatusLabel(h.status)} · ${paymentLabel(h.payment)}</div>
+          <div style="margin-top:6px"><span class="tag audience">${audienceLabel(h.audience)}</span></div>
+          ${h.note ? `<div class="hotel-note">${esc(h.note)}</div>` : ''}
+        </div>
+        <div>
+          <div class="hotel-dates">${esc(h.from || 'check-in ?')} → ${esc(h.to || 'check-out ?')}</div>
+          <div class="hotel-meta">${hotelNights(h)} nuit(s)</div>
+        </div>
+        <div>
+          <div class="price">${fmtPrice(hotelCost(h))}</div>
+          <div class="hotel-meta">${opt ? esc(choiceWebsite(opt)) : 'aucune option choisie'}</div>
+        </div>
+        <div class="hotel-actions">
+          ${opt?.url ? `<a class="btn small" onclick="event.stopPropagation()" href="${esc(opt.url)}" target="_blank" rel="noreferrer">Ouvrir choix</a>` : ''}
+          <button class="btn small" onclick="event.stopPropagation(); openHotel('${h.id}')">Éditer période</button>
+        </div>
+      </div>
+      <div class="hotel-body">
+        <div class="hotel-actions" style="justify-content:flex-start; margin:12px 0;">
+          <button class="btn small" onclick="openHotel('${h.id}')">Éditer période/ville</button>
+          <button class="btn small" onclick="openHotelOption('${h.id}')">+ Option hôtel</button>
+          ${opt?.url ? `<a class="btn small" href="${esc(opt.url)}" target="_blank" rel="noreferrer">Réserver le choix sélectionné</a>` : ''}
+        </div>
+        <div class="choices">${optionsHtml}</div>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function toggleItem(id){ document.getElementById('item-'+id)?.classList.toggle('open'); }
+function toggleHotel(id){ document.getElementById('hotel-'+id)?.classList.toggle('open'); }
+function setStatus(id, val){ const i = state.find(x=>x.id===id); if(i){ i.status = val; render(); setTimeout(()=>document.getElementById('item-'+id)?.classList.add('open'),0); } }
+function setAudience(id, val){ const i = state.find(x=>x.id===id); if(i){ i.audience = val; render(); setTimeout(()=>document.getElementById('item-'+id)?.classList.add('open'),0); } }
+function setOwnership(id, val){ const i = state.find(x=>x.id===id); if(i){ i.ownership = val; render(); setTimeout(()=>document.getElementById('item-'+id)?.classList.add('open'),0); } }
+function setNote(id, val){ const i = state.find(x=>x.id===id); if(i){ i.note = val; save(); } }
+function selectChoice(id, idx){ const i = state.find(x=>x.id===id); if(i){ i.selected = idx; render(); setTimeout(()=>document.getElementById('item-'+id)?.classList.add('open'),0); } }
+function selectHotelOption(id, idx){ const h = hotels.find(x=>x.id===id); if(h){ h.selected = idx; render(); setTimeout(()=>document.getElementById('hotel-'+id)?.classList.add('open'),0); } }
+function openItem(id){
+  editingItemId = id || null;
+  const item = state.find(x=>x.id===id) || {name:'',category:'À classer',desc:'',status:'buy',audience:'yolan',ownership:'none',weight:0,note:''};
+  document.getElementById('itemModalTitle').textContent = id ? 'Éditer item' : 'Nouvel item';
+  mName.value = item.name || ''; mCategory.value = item.category || ''; mDesc.value = item.desc || ''; mStatus.value = item.status || 'buy'; mAudience.value = item.audience || 'yolan'; mOwnership.value = item.ownership || 'none'; mWeight.value = item.weight || 0; mNote.value = item.note || '';
+  document.getElementById('deleteItemBtn').classList.toggle('hidden', !id);
+  openModal('itemModal');
+}
+function openChoice(itemId, choiceId){
+  editingChoiceItemId = itemId; editingChoiceId = choiceId || null;
+  const item = state.find(x=>x.id===itemId);
+  const c = item?.choices?.find(x=>x.id===choiceId) || {name:'',site:'',price:0,weight:0,url:'',note:''};
+  document.getElementById('choiceModalTitle').textContent = choiceId ? 'Éditer choix' : 'Nouveau choix';
+  cName.value = c.name || ''; cSite.value = c.site || ''; cPrice.value = c.price || 0; cWeight.value = c.weight || 0; cUrl.value = c.url || ''; cNote.value = c.note || '';
+  document.getElementById('deleteChoiceBtn').classList.toggle('hidden', !choiceId);
+  openModal('choiceModal');
+}
+function openHotel(id){
+  editingHotelId = id || null;
+  const h = hotels.find(x=>x.id===id) || {name:'',city:'',from:'',to:'',nights:0,status:'idea',price:0,payment:'unknown',site:'',url:'',note:'',audience:'yolan',selected:0,options:[]};
+  hotelModalTitle.textContent = id ? 'Éditer période / ville' : 'Nouvelle période / ville';
+  hName.value = h.name || ''; hCity.value = h.city || ''; hAudience.value = h.audience || 'yolan'; hFrom.value = h.from || ''; hTo.value = h.to || ''; hNights.value = h.nights || hotelNights(h) || 0;
+  hStatus.value = h.status || 'idea'; hPrice.value = h.price || 0; hPayment.value = h.payment || 'unknown'; hSite.value = h.site || ''; hUrl.value = h.url || ''; hNote.value = h.note || '';
+  deleteHotelBtn.classList.toggle('hidden', !id);
+  openModal('hotelModal');
+}
+function openHotelOption(hotelId, optionId){
+  editingHotelOptionHotelId = hotelId; editingHotelOptionId = optionId || null;
+  const h = hotels.find(x=>x.id===hotelId);
+  const o = h?.options?.find(x=>x.id===optionId) || {name:'',site:'',price:0,url:'',note:'',status:'option'};
+  hotelOptionModalTitle.textContent = optionId ? 'Éditer option hôtel' : 'Nouvelle option hôtel';
+  hoName.value = o.name || ''; hoSite.value = o.site || ''; hoPrice.value = o.price || 0; hoUrl.value = o.url || ''; hoNote.value = o.note || ''; hoStatus.value = o.status || 'option';
+  deleteHotelOptionBtn.classList.toggle('hidden', !optionId);
+  openModal('hotelOptionModal');
+}
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function esc(s){ return String(s ?? '').replace(/[&<>'"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[m])); }
+
+saveItemBtn.onclick = () => {
+  const data = { name:mName.value.trim(), category:mCategory.value.trim() || 'À classer', desc:mDesc.value.trim(), status:mStatus.value, audience:mAudience.value, ownership:mOwnership.value, weight:Number(mWeight.value || 0), note:mNote.value.trim() };
+  if(editingItemId){ Object.assign(state.find(x=>x.id===editingItemId), data); }
+  else { state.push({ id:uid(), ...data, selected:0, choices:[] }); }
+  closeModal('itemModal'); render();
+};
+deleteItemBtn.onclick = () => { if(editingItemId && confirm('Supprimer cet item ?')) { state = state.filter(x=>x.id!==editingItemId); closeModal('itemModal'); render(); } };
+saveChoiceBtn.onclick = () => {
+  const item = state.find(x=>x.id===editingChoiceItemId); if(!item) return;
+  item.choices ||= [];
+  const data = { name:cName.value.trim(), site:cSite.value.trim(), price:Number(cPrice.value || 0), weight:Number(cWeight.value || 0), url:cUrl.value.trim(), note:cNote.value.trim() };
+  if(editingChoiceId){ Object.assign(item.choices.find(x=>x.id===editingChoiceId), data); }
+  else { item.choices.push({id:uid(), ...data}); item.selected = item.choices.length - 1; }
+  closeModal('choiceModal'); render(); setTimeout(()=>document.getElementById('item-'+editingChoiceItemId)?.classList.add('open'),0);
+};
+deleteChoiceBtn.onclick = () => { const item = state.find(x=>x.id===editingChoiceItemId); if(item && editingChoiceId && confirm('Supprimer ce choix ?')) { item.choices = item.choices.filter(x=>x.id!==editingChoiceId); item.selected = Math.max(0, Math.min(item.selected || 0, item.choices.length - 1)); closeModal('choiceModal'); render(); } };
+saveHotelBtn.onclick = () => {
+  const data = { name:hName.value.trim(), city:hCity.value.trim(), from:hFrom.value, to:hTo.value, nights:Number(hNights.value || 0), status:hStatus.value, price:Number(hPrice.value || 0), payment:hPayment.value, site:hSite.value.trim(), url:hUrl.value.trim(), note:hNote.value.trim(), audience:hAudience.value };
+  if(!data.nights && data.from && data.to) data.nights = hotelNights(data);
+  if(editingHotelId){ Object.assign(hotels.find(x=>x.id===editingHotelId), data); normalizeHotel(hotels.find(x=>x.id===editingHotelId)); }
+  else { const h = {id:uid(), ...data, selected:0, options:[]}; normalizeHotel(h); hotels.push(h); }
+  closeModal('hotelModal'); render();
+};
+deleteHotelBtn.onclick = () => { if(editingHotelId && confirm('Supprimer cette période / ville ?')) { hotels = hotels.filter(x=>x.id!==editingHotelId); closeModal('hotelModal'); render(); } };
+saveHotelOptionBtn.onclick = () => {
+  const h = hotels.find(x=>x.id===editingHotelOptionHotelId); if(!h) return;
+  h.options ||= [];
+  const data = { name:hoName.value.trim(), site:hoSite.value.trim(), price:Number(hoPrice.value || 0), url:hoUrl.value.trim(), note:hoNote.value.trim(), status:hoStatus.value };
+  if(editingHotelOptionId){ Object.assign(h.options.find(x=>x.id===editingHotelOptionId), data); }
+  else { h.options.push({id:uid(), ...data}); h.selected = h.options.length - 1; }
+  closeModal('hotelOptionModal'); render(); setTimeout(()=>document.getElementById('hotel-'+editingHotelOptionHotelId)?.classList.add('open'),0);
+};
+deleteHotelOptionBtn.onclick = () => { const h = hotels.find(x=>x.id===editingHotelOptionHotelId); if(h && editingHotelOptionId && confirm('Supprimer cette option hôtel ?')) { h.options = h.options.filter(x=>x.id!==editingHotelOptionId); h.selected = Math.max(0, Math.min(h.selected || 0, h.options.length - 1)); closeModal('hotelOptionModal'); render(); setTimeout(()=>document.getElementById('hotel-'+editingHotelOptionHotelId)?.classList.add('open'),0); } };
+
+search.oninput = renderList;
+categoryFilter.onchange = renderList;
+statusFilter.onchange = renderList;
+function setLiveUi(){
+  if (typeof liveEndpoint !== 'undefined') liveEndpoint.value = localStorage.getItem(LIVE_ENDPOINT_KEY) || DEFAULT_LIVE_ENDPOINT;
+  if (typeof liveTripId !== 'undefined') liveTripId.value = localStorage.getItem(LIVE_TRIP_KEY) || DEFAULT_LIVE_TRIP;
+  if (typeof liveToken !== 'undefined') liveToken.value = localStorage.getItem(LIVE_TOKEN_KEY) || '';
+  if (typeof liveAutoSync !== 'undefined') liveAutoSync.checked = localStorage.getItem(LIVE_AUTO_KEY) !== 'off';
+}
+function setLiveStatus(msg, cls='') { const el = document.getElementById('liveStatus'); if(el){ el.className = 'sync-status ' + cls; el.textContent = msg; } }
+function normalizeLiveConfig(parsed){
+  if(!parsed || typeof parsed !== 'object') throw new Error('Lien live invalide');
+  const endpoint = String(parsed.endpoint || '').trim().replace(/\/+$/,'');
+  const trip = String(parsed.trip || '').trim();
+  const token = String(parsed.token || '').trim();
+  if(!endpoint || !trip) throw new Error('Lien live incomplet');
+  return {endpoint, trip, token};
+}
+function persistLiveConfig(config){
+  localStorage.setItem(LIVE_ENDPOINT_KEY, config.endpoint);
+  localStorage.setItem(LIVE_TRIP_KEY, config.trip);
+  if(config.token) localStorage.setItem(LIVE_TOKEN_KEY, config.token);
+  else localStorage.removeItem(LIVE_TOKEN_KEY);
+  setLiveUi();
+}
+function liveConfig(){
+  const endpoint = ((typeof liveEndpoint !== 'undefined' ? liveEndpoint.value : '') || localStorage.getItem(LIVE_ENDPOINT_KEY) || DEFAULT_LIVE_ENDPOINT).trim().replace(/\/+$/,'');
+  const trip = ((typeof liveTripId !== 'undefined' ? liveTripId.value : '') || localStorage.getItem(LIVE_TRIP_KEY) || DEFAULT_LIVE_TRIP).trim();
+  const token = ((typeof liveToken !== 'undefined' ? liveToken.value : '') || localStorage.getItem(LIVE_TOKEN_KEY) || '').trim();
+  const auto = typeof liveAutoSync !== 'undefined' ? liveAutoSync.checked : localStorage.getItem(LIVE_AUTO_KEY) !== 'off';
+  localStorage.setItem(LIVE_ENDPOINT_KEY, endpoint);
+  localStorage.setItem(LIVE_TRIP_KEY, trip);
+  localStorage.setItem(LIVE_AUTO_KEY, auto ? 'on' : 'off');
+  if(token) localStorage.setItem(LIVE_TOKEN_KEY, token);
+  return {endpoint, trip, token, auto};
+}
+function liveHeaders(token){ const h = {'Content-Type':'application/json'}; if(token) h.Authorization = `Bearer ${token}`; return h; }
+async function loadFromCloudflareConfig(config){
+  const res = await fetch(`${config.endpoint}/trip/${encodeURIComponent(config.trip)}`, {headers: liveHeaders(config.token)});
+  const parsed = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(parsed.error || `HTTP ${res.status}`);
+  return normalizeImportedData(parsed);
+}
+function applyImportedData(data){
+  state = mergeMissingItems(data.items);
+  hotels = data.hotels;
+  hotels.forEach(normalizeHotel);
+}
+async function buildLiveLink(){
+  const {endpoint, trip, token} = liveConfig();
+  if(!endpoint || !trip) throw new Error('Endpoint et Trip ID requis');
+  const id = await encodePortable({endpoint, trip, token, schema: 1});
+  return liveSyncUrl(id);
+}
+async function saveToCloudflare(isAuto=false){
+  const {endpoint, trip, token, auto} = liveConfig();
+  if(isAuto && !auto) return false;
+  if(isAuto) setLiveStatus(`Auto-sync Cloudflare… ${new Date().toLocaleTimeString('fr-FR')}`);
+  const res = await fetch(`${endpoint}/trip/${encodeURIComponent(trip)}`, {method:'PUT', headers: liveHeaders(token), body: JSON.stringify(plannerData())});
+  const body = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  setLiveStatus(`${isAuto ? 'Auto-sync' : 'Sauvé'} Cloudflare ✓ trip ${trip} · ${body.updatedAt || ''}`, 'good');
+  return true;
+}
+function scheduleAutoSync(){
+  if(suppressAutoSync) return;
+  clearTimeout(autoSyncTimer);
+  autoSyncTimer = setTimeout(() => saveToCloudflare(true).catch(e => setLiveStatus(`Auto-sync impossible : ${e.message}`, 'bad')), 1200);
+}
+
+addItemBtn.onclick = () => openItem();
+addHotelBtn.onclick = () => openHotel();
+toolsBtn.onclick = () => { jsonBox.value = JSON.stringify(plannerData(), null, 2); setCloudUi(getCloudId()); setLiveUi(); if(typeof liveLink !== 'undefined') liveLink.value = ''; openModal('toolsModal'); };
+copyJsonBtn.onclick = async () => { jsonBox.value = JSON.stringify(plannerData(), null, 2); await navigator.clipboard?.writeText(jsonBox.value).catch(()=>{}); };
+downloadJsonBtn.onclick = () => { const blob = new Blob([JSON.stringify(plannerData(),null,2)], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'festival-trip-planner.json'; a.click(); URL.revokeObjectURL(a.href); };
+importJsonBtn.onclick = () => { try { const parsed = JSON.parse(jsonBox.value); const data = normalizeImportedData(parsed); state = mergeMissingItems(data.items); hotels = data.hotels; hotels.forEach(normalizeHotel); closeModal('toolsModal'); render(); } catch(e) { alert('Import impossible: ' + e.message); } };
+cloudSaveBtn.onclick = async () => {
+  try {
+    setCloudStatus('Création du lien portable…');
+    const id = await encodePortable(plannerData());
+    localStorage.setItem(CLOUD_ID_KEY, id);
+    setCloudUi(id);
+    jsonBox.value = JSON.stringify(plannerData(), null, 2);
+    const len = cloudSyncUrl(id).length;
+    setCloudStatus(`Lien portable créé ✓ ${len.toLocaleString('fr-FR')} caractères. Ouvre/copier ce lien sur ton téléphone pour retrouver tes edits.`, len > 18000 ? 'bad' : 'good');
+  } catch(e) { setCloudStatus(`Création du lien impossible : ${e.message}`, 'bad'); }
+};
+cloudLoadBtn.onclick = async () => {
+  try {
+    const id = getCloudId();
+    if(!id) throw new Error('Colle un code/lien portable ou ouvre un lien #data=...');
+    setCloudStatus('Chargement du lien portable…');
+    const parsed = await decodePortable(id);
+    const data = normalizeImportedData(parsed);
+    state = mergeMissingItems(data.items);
+    hotels = data.hotels; hotels.forEach(normalizeHotel);
+    localStorage.setItem(CLOUD_ID_KEY, id);
+    setCloudUi(id);
+    jsonBox.value = JSON.stringify(plannerData(), null, 2);
+    render();
+    setCloudStatus(`Chargé depuis lien portable ✓ ${data.updatedAt ? 'Snapshot : '+data.updatedAt : ''}`, 'good');
+  } catch(e) { setCloudStatus(`Chargement du lien impossible : ${e.message}`, 'bad'); }
+};
+copyCloudLinkBtn.onclick = async () => {
+  const id = getCloudId();
+  if(!id) { setCloudStatus('Crée d’abord un lien portable.', 'bad'); return; }
+  const link = cloudSyncUrl(id); setCloudUi(id); await navigator.clipboard?.writeText(link).catch(()=>{}); setCloudStatus(`Lien mobile copié ✓`, 'good');
+};
+liveSaveBtn.onclick = async () => {
+  try {
+    setLiveStatus('Sauvegarde vers Cloudflare…');
+    await saveToCloudflare(false);
+  } catch(e) { setLiveStatus(`Save Cloudflare impossible : ${e.message}`, 'bad'); }
+};
+liveLoadBtn.onclick = async () => {
+  try {
+    const {endpoint, trip, token} = liveConfig();
+    if(!token) throw new Error('Sync token requis');
+    setLiveStatus('Chargement depuis Cloudflare…');
+    suppressAutoSync = true;
+    const data = await loadFromCloudflareConfig({endpoint, trip, token});
+    applyImportedData(data);
+    jsonBox.value = JSON.stringify(plannerData(), null, 2);
+    render();
+    suppressAutoSync = false;
+    setLiveStatus(`Chargé depuis Cloudflare ✓ trip ${trip} · ${data.updatedAt || ''}`, 'good');
+  } catch(e) { suppressAutoSync = false; setLiveStatus(`Load Cloudflare impossible : ${e.message}`, 'bad'); }
+};
+copyLiveLinkBtn.onclick = async () => {
+  try {
+    setLiveStatus('Création du lien live protégé…');
+    const link = await buildLiveLink();
+    if(typeof liveLink !== 'undefined') liveLink.value = link;
+    await navigator.clipboard?.writeText(link).catch(()=>{});
+    setLiveStatus('Lien live protégé copié ✓ ouvre-le en navigation privée pour charger la synchro Cloudflare.', 'good');
+  } catch(e) { setLiveStatus(`Lien live impossible : ${e.message}`, 'bad'); }
+};
+resetBtn.onclick = () => { if(confirm('Reset vers la liste démo ?')) { state = structuredClone(defaultItems); hotels = structuredClone(defaultLodgings); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HOTEL_STORAGE_KEY); closeModal('toolsModal'); render(); } };
+
+document.addEventListener('keydown', e => { if(e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open')); });
+(async function initCloudSync(){
+  suppressAutoSync = true;
+  const portableId = hashData();
+  const cloudId = portableId || localStorage.getItem(CLOUD_ID_KEY) || '';
+  if(cloudId) localStorage.setItem(CLOUD_ID_KEY, cloudId);
+  setCloudUi(cloudId);
+  setLiveUi();
+  try {
+    const liveId = hashLive();
+    if(liveId) {
+      setLiveStatus('Chargement depuis lien live protégé…');
+      const config = normalizeLiveConfig(await decodePortable(liveId));
+      persistLiveConfig(config);
+      const data = await loadFromCloudflareConfig(config);
+      applyImportedData(data);
+      setLiveStatus(`Chargé depuis lien live protégé ✓ trip ${config.trip} · ${data.updatedAt || ''}`, 'good');
+    } else if(portableId) {
+      setCloudStatus('Chargement du lien portable…');
+      const parsed = await decodePortable(portableId);
+      const data = normalizeImportedData(parsed);
+      applyImportedData(data);
+      localStorage.setItem(CLOUD_ID_KEY, portableId);
+      setCloudUi(portableId);
+      setCloudStatus(`Chargé depuis lien portable ✓ ${data.updatedAt ? 'Snapshot : '+data.updatedAt : ''}`, 'good');
+    }
+  } catch(e) {
+    if(hashLive()) {
+      setLiveStatus(`Chargement live impossible : ${e.message}`, 'bad');
+      console.warn('Live link auto-load failed', e);
+    } else if(portableId) {
+      setCloudStatus(`Chargement du lien impossible : ${e.message}`, 'bad');
+      console.warn('Portable link auto-load failed', e);
+    }
+  }
+  render();
+  suppressAutoSync = false;
+})();
+</script>
+</body>
+</html>

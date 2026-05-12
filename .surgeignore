@@ -1,0 +1,4 @@
+cloudflare-worker/.wrangler
+cloudflare-worker/node_modules
+cloudflare-worker/package-lock.json
+cloudflare-worker/bun.lock
