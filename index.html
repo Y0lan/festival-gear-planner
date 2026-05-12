@@ -267,7 +267,8 @@
         <div class="field span-12"><label>Lien live protégé</label><input id="liveLink" readonly placeholder="Créer un lien live pour ouvrir la même synchro en navigation privée"></div>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:10px;">
-        <button class="btn primary" id="liveSaveBtn">Save to Cloudflare</button>
+        <button class="btn primary" id="catalogSyncBtn">Sync catalogue + Cloudflare</button>
+        <button class="btn" id="liveSaveBtn">Save to Cloudflare</button>
         <button class="btn" id="liveLoadBtn">Load from Cloudflare</button>
         <button class="btn" id="copyLiveLinkBtn">Créer/copier lien live</button>
       </div>
@@ -643,11 +644,24 @@ function hasLegacyChoiceShape(item, fresh){
     ((item.choices || []).length < (fresh.choices || []).length && LEGACY_ITEM_TARGETS[item.name] === item.name)
   );
 }
+function mergedCatalogNote(freshNote, oldNote){
+  const fresh = String(freshNote || '').trim();
+  const old = String(oldNote || '').trim();
+  if(!old || old === fresh) return fresh;
+  if(!fresh || old.includes(fresh)) return old;
+  return `${old}\n\nCatalogue update: ${fresh}`;
+}
 function preserveUserMeta(fresh, old){
+  const oldChoice = Array.isArray(old.choices) ? old.choices[Number(old.selected || 0)] : null;
   fresh.id = safeId(old.id);
-  if (['already','rent','loan'].includes(old.status)) fresh.status = old.status;
-  if (old.audience && old.audience !== 'yolan') fresh.audience = old.audience;
-  if (old.ownership && old.ownership !== 'none') fresh.ownership = old.ownership;
+  if (['buy','skip','already','rent','loan'].includes(old.status)) fresh.status = old.status;
+  if (old.audience) fresh.audience = old.audience;
+  if (old.ownership) fresh.ownership = old.ownership;
+  fresh.note = mergedCatalogNote(fresh.note, old.note);
+  if (oldChoice) {
+    const sameChoiceIdx = (fresh.choices || []).findIndex(c => c.name === oldChoice.name || (c.url && oldChoice.url && c.url === oldChoice.url));
+    if (sameChoiceIdx >= 0) fresh.selected = sameChoiceIdx;
+  }
   fresh.catalogVersion = CATALOG_VERSION;
   return fresh;
 }
@@ -1143,6 +1157,20 @@ function scheduleAutoSync(){
   clearTimeout(autoSyncTimer);
   autoSyncTimer = setTimeout(() => saveToCloudflare(true).catch(e => setLiveStatus(`Auto-sync impossible : ${e.message}`, 'bad')), 1200);
 }
+async function syncCatalogWithCloudflare(){
+  const {endpoint, trip, token} = liveConfig();
+  if(!token) throw new Error('Sync token requis');
+  setLiveStatus('Sync catalogue + Cloudflare… chargement cloud');
+  suppressAutoSync = true;
+  const data = await loadFromCloudflareConfig({endpoint, trip, token});
+  applyImportedData(data);
+  render();
+  suppressAutoSync = false;
+  setLiveStatus('Sync catalogue + Cloudflare… sauvegarde migration');
+  await saveToCloudflare(false);
+  jsonBox.value = JSON.stringify(plannerData(), null, 2);
+  setLiveStatus(`Catalogue migré sans perdre tes statuts/sélections, puis sauvegardé Cloudflare ✓ trip ${trip}`, 'good');
+}
 
 addItemBtn.onclick = () => openItem();
 addHotelBtn.onclick = () => openHotel();
@@ -1181,6 +1209,10 @@ copyCloudLinkBtn.onclick = async () => {
   const id = getCloudId();
   if(!id) { setCloudStatus('Crée d’abord un lien portable.', 'bad'); return; }
   const link = cloudSyncUrl(id); setCloudUi(id); const ok = await copyToClipboard(link); setCloudStatus(ok ? `Lien mobile copié ✓` : `Copie impossible — copie le lien manuellement.`, ok ? 'good' : 'bad');
+};
+catalogSyncBtn.onclick = async () => {
+  try { await syncCatalogWithCloudflare(); }
+  catch(e) { suppressAutoSync = false; setLiveStatus(`Sync catalogue + Cloudflare impossible : ${e.message}`, 'bad'); }
 };
 liveSaveBtn.onclick = async () => {
   try {
