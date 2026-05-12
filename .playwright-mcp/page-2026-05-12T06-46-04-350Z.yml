@@ -1,0 +1,506 @@
+- main [ref=e2]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - heading "Festival Gear Planner" [level=1] [ref=e5]
+      - paragraph [ref=e6]: "Liste vivante pour ton voyage : tu pars large, tu retires au fur et à mesure, tu choisis achat / location / prêt ami, tu gardes les liens, les notes, les alternatives, et le total se calcule automatiquement."
+      - generic [ref=e7]:
+        - generic [ref=e8]:
+          - strong [ref=e9]: Offline-first
+          - text: localStorage
+        - generic [ref=e10]:
+          - strong [ref=e11]: Multi-choix
+          - text: par objet
+        - generic [ref=e12]:
+          - strong [ref=e13]: Export
+          - text: JSON
+        - generic [ref=e14]:
+          - strong [ref=e15]: Prix auto
+          - text: limité sans backend
+    - complementary [ref=e16]:
+      - generic [ref=e17]:
+        - generic [ref=e18]: Total achats sélectionnés
+        - generic [ref=e19]: 1 516,01 €
+        - generic [ref=e20]: matos seulement · + 0,00 € logement
+      - generic [ref=e21]:
+        - generic [ref=e22]: Poids estimé sélectionné
+        - generic [ref=e23]: 24,17 kg
+        - generic [ref=e24]: poids à sec, eau non incluse
+      - generic [ref=e25]:
+        - generic [ref=e26]: Progression matos
+        - generic [ref=e27]: 28/31
+        - generic [ref=e28]: 28 achats · 3 retirés
+      - generic [ref=e29]:
+        - generic [ref=e30]: Nuits hôtel / logement
+        - generic [ref=e31]: "0"
+        - generic [ref=e32]: 0,00 € logement · 2 lignes
+  - generic [ref=e33]:
+    - textbox "Rechercher dans la liste" [ref=e34]:
+      - /placeholder: "Rechercher : tente, eau, Bergfreunde, Chrome..."
+    - combobox "Filtre catégorie" [ref=e35]:
+      - option "Toutes catégories" [selected]
+      - option "Camp basics"
+      - option "Fumeur"
+      - option "Hydratation"
+      - option "Hygiène / soin"
+      - option "Nettoyage gourde"
+      - option "Nutrition / recovery"
+      - option "Pharmacie / urgence"
+      - option "Sommeil / camp"
+      - option "Sur soi / teuf"
+      - option "Transport"
+    - combobox "Filtre statut" [ref=e36]:
+      - option "Tous statuts" [selected]
+      - option "Achat"
+      - option "Location"
+      - option "Prêt ami"
+      - option "Déjà OK"
+      - option "Retiré"
+    - button "+ Item" [ref=e37] [cursor=pointer]
+    - button "Export / Import" [ref=e38] [cursor=pointer]
+  - generic [ref=e39]:
+    - generic [ref=e40]:
+      - heading "Sommeil / camp" [level=2] [ref=e41]
+      - generic [ref=e42]: 9 items · 790,20 € · 9,52 kg
+    - generic [ref=e43]:
+      - article [ref=e44]:
+        - generic [ref=e45] [cursor=pointer]:
+          - generic [ref=e46]: ✓
+          - generic [ref=e47]:
+            - heading "Tente principale" [level=3] [ref=e48]
+            - paragraph [ref=e49]: Tente blackout/confort pour dormir correctement.
+          - generic [ref=e50]:
+            - generic [ref=e51]: Achat
+            - generic [ref=e52]: Yolan uniquement
+            - generic [ref=e53]: Pas encore
+            - generic [ref=e54]: 280,00 €
+            - generic [ref=e55]: 6,3 kg
+      - article [ref=e56]:
+        - generic [ref=e57] [cursor=pointer]:
+          - generic [ref=e58]: ✓
+          - generic [ref=e59]:
+            - heading "Tapis de sol / footprint" [level=3] [ref=e60]
+            - paragraph [ref=e61]: Protection sol sous la tente.
+          - generic [ref=e62]:
+            - generic [ref=e63]: Achat
+            - generic [ref=e64]: Yolan uniquement
+            - generic [ref=e65]: Pas encore
+            - generic [ref=e66]: 30,00 €
+            - generic [ref=e67]: 0,9 kg
+      - article [ref=e68]:
+        - generic [ref=e69] [cursor=pointer]:
+          - generic [ref=e70]: ✓
+          - generic [ref=e71]:
+            - heading "Tarp / bâche 3x3" [level=3] [ref=e72]
+            - paragraph [ref=e73]: Ombre/pluie au camp.
+          - generic [ref=e74]:
+            - generic [ref=e75]: Retiré
+            - generic [ref=e76]: Yolan uniquement
+            - generic [ref=e77]: Pas encore
+            - generic [ref=e78]: 0,00 €
+            - generic [ref=e79]: 0 kg
+      - article [ref=e80]:
+        - generic [ref=e81] [cursor=pointer]:
+          - generic [ref=e82]: ✓
+          - generic [ref=e83]:
+            - heading "Matelas" [level=3] [ref=e84]
+            - paragraph [ref=e85]: Priorité sommeil.
+          - generic [ref=e86]:
+            - generic [ref=e87]: Achat
+            - generic [ref=e88]: Yolan uniquement
+            - generic [ref=e89]: Pas encore
+            - generic [ref=e90]: 260,35 €
+            - generic [ref=e91]: 1,16 kg
+      - article [ref=e92]:
+        - generic [ref=e93] [cursor=pointer]:
+          - generic [ref=e94]: ✓
+          - generic [ref=e95]:
+            - heading "Sac de couchage" [level=3] [ref=e96]
+            - paragraph [ref=e97]: Nuit fraîche festival.
+          - generic [ref=e98]:
+            - generic [ref=e99]: Achat
+            - generic [ref=e100]: Yolan uniquement
+            - generic [ref=e101]: Pas encore
+            - generic [ref=e102]: 60,00 €
+            - generic [ref=e103]: 0,7 kg
+      - article [ref=e104]:
+        - generic [ref=e105] [cursor=pointer]:
+          - generic [ref=e106]: ✓
+          - generic [ref=e107]:
+            - heading "Oreiller" [level=3] [ref=e108]
+            - paragraph [ref=e109]: Confort cou/sommeil.
+          - generic [ref=e110]:
+            - generic [ref=e111]: Achat
+            - generic [ref=e112]: Yolan uniquement
+            - generic [ref=e113]: Pas encore
+            - generic [ref=e114]: 34,95 €
+            - generic [ref=e115]: 0,26 kg
+      - article [ref=e116]:
+        - generic [ref=e117] [cursor=pointer]:
+          - generic [ref=e118]: ✓
+          - generic [ref=e119]:
+            - heading "Bouchons sommeil" [level=3] [ref=e120]
+            - paragraph [ref=e121]: Vrai silence pour dormir en camping festival.
+          - generic [ref=e122]:
+            - generic [ref=e123]: Achat
+            - generic [ref=e124]: Yolan uniquement
+            - generic [ref=e125]: Pas encore
+            - generic [ref=e126]: 24,95 €
+            - generic [ref=e127]: 0,02 kg
+      - article [ref=e128]:
+        - generic [ref=e129] [cursor=pointer]:
+          - generic [ref=e130]: ✓
+          - generic [ref=e131]:
+            - heading "Sac couchage liner / drap de soie" [level=3] [ref=e132]
+            - paragraph [ref=e133]: Hygiène + régulation température sur long séjour.
+          - generic [ref=e134]:
+            - generic [ref=e135]: Achat
+            - generic [ref=e136]: Yolan uniquement
+            - generic [ref=e137]: Pas encore
+            - generic [ref=e138]: 89,95 €
+            - generic [ref=e139]: 0,13 kg
+      - article [ref=e140]:
+        - generic [ref=e141] [cursor=pointer]:
+          - generic [ref=e142]: ✓
+          - generic [ref=e143]:
+            - heading "Masque de sommeil profond" [level=3] [ref=e144]
+            - paragraph [ref=e145]: Bloquer lumière très tôt le matin.
+          - generic [ref=e146]:
+            - generic [ref=e147]: Achat
+            - generic [ref=e148]: Yolan uniquement
+            - generic [ref=e149]: Pas encore
+            - generic [ref=e150]: 10,00 €
+            - generic [ref=e151]: 0,05 kg
+    - generic [ref=e152]:
+      - heading "Transport" [level=2] [ref=e153]
+      - generic [ref=e154]: 2 items · 170,00 € · 10,3 kg
+    - generic [ref=e155]:
+      - article [ref=e156]:
+        - generic [ref=e157] [cursor=pointer]:
+          - generic [ref=e158]: ✓
+          - generic [ref=e159]:
+            - heading "Sac à dos 80L" [level=3] [ref=e160]
+            - paragraph [ref=e161]: Porter vêtements + petits items depuis le van.
+          - generic [ref=e162]:
+            - generic [ref=e163]: Achat
+            - generic [ref=e164]: Yolan uniquement
+            - generic [ref=e165]: Pas encore
+            - generic [ref=e166]: 100,00 €
+            - generic [ref=e167]: 2,3 kg
+      - article [ref=e168]:
+        - generic [ref=e169] [cursor=pointer]:
+          - generic [ref=e170]: ✓
+          - generic [ref=e171]:
+            - heading "Chariot pliable" [level=3] [ref=e172]
+            - paragraph [ref=e173]: Indispensable si tu sors du van vers ton coin avec tout.
+          - generic [ref=e174]:
+            - generic [ref=e175]: Achat
+            - generic [ref=e176]: Yolan uniquement
+            - generic [ref=e177]: Pas encore
+            - generic [ref=e178]: 70,00 €
+            - generic [ref=e179]: 8 kg
+    - generic [ref=e180]:
+      - heading "Sur soi / teuf" [level=2] [ref=e181]
+      - generic [ref=e182]: 2 items · 164,91 € · 0,67 kg
+    - generic [ref=e183]:
+      - article [ref=e184]:
+        - generic [ref=e185] [cursor=pointer]:
+          - generic [ref=e186]: ✓
+          - generic [ref=e187]:
+            - heading "Hydration vest" [level=3] [ref=e188]
+            - paragraph [ref=e189]: Eau + téléphone + essentials pendant danse/marche.
+          - generic [ref=e190]:
+            - generic [ref=e191]: Achat
+            - generic [ref=e192]: Yolan uniquement
+            - generic [ref=e193]: Pas encore
+            - generic [ref=e194]: 88,96 €
+            - generic [ref=e195]: 0,32 kg
+      - article [ref=e196]:
+        - generic [ref=e197] [cursor=pointer]:
+          - generic [ref=e198]: ✓
+          - generic [ref=e199]:
+            - heading "Sling / sacoche dark" [level=3] [ref=e200]
+            - paragraph [ref=e201]: Cash, papers, filtres, briquet, téléphone, rolling kit.
+          - generic [ref=e202]:
+            - generic [ref=e203]: Achat
+            - generic [ref=e204]: Yolan uniquement
+            - generic [ref=e205]: Pas encore
+            - generic [ref=e206]: 75,95 €
+            - generic [ref=e207]: 0,35 kg
+    - generic [ref=e208]:
+      - heading "Hydratation" [level=2] [ref=e209]
+      - generic [ref=e210]: 2 items · 71,20 € · 0,75 kg
+    - generic [ref=e211]:
+      - article [ref=e212]:
+        - generic [ref=e213] [cursor=pointer]:
+          - generic [ref=e214]: ✓
+          - generic [ref=e215]:
+            - heading "Grosse bouteille camp" [level=3] [ref=e216]
+            - paragraph [ref=e217]: Eau fraîche/camp/van, pas pour danser.
+          - generic [ref=e218]:
+            - generic [ref=e219]: Achat
+            - generic [ref=e220]: Yolan uniquement
+            - generic [ref=e221]: Pas encore
+            - generic [ref=e222]: 71,20 €
+            - generic [ref=e223]: 0,75 kg
+      - article [ref=e224]:
+        - generic [ref=e225] [cursor=pointer]:
+          - generic [ref=e226]: ✓
+          - generic [ref=e227]:
+            - heading "Réserve eau camp" [level=3] [ref=e228]
+            - paragraph [ref=e229]: Optionnel si pas de jerrycan dans le van.
+          - generic [ref=e230]:
+            - generic [ref=e231]: Retiré
+            - generic [ref=e232]: Yolan uniquement
+            - generic [ref=e233]: Pas encore
+            - generic [ref=e234]: 0,00 €
+            - generic [ref=e235]: 0 kg
+    - generic [ref=e236]:
+      - heading "Hygiène / soin" [level=2] [ref=e237]
+      - generic [ref=e238]: 7 items · 69,95 € · 1,37 kg
+    - generic [ref=e239]:
+      - article [ref=e240]:
+        - generic [ref=e241] [cursor=pointer]:
+          - generic [ref=e242]: ✓
+          - generic [ref=e243]:
+            - heading "Serviette microfibre" [level=3] [ref=e244]
+            - paragraph [ref=e245]: Douche/séchage rapide.
+          - generic [ref=e246]:
+            - generic [ref=e247]: Achat
+            - generic [ref=e248]: Yolan uniquement
+            - generic [ref=e249]: Pas encore
+            - generic [ref=e250]: 27,95 €
+            - generic [ref=e251]: 0,29 kg
+      - article [ref=e252]:
+        - generic [ref=e253] [cursor=pointer]:
+          - generic [ref=e254]: ✓
+          - generic [ref=e255]:
+            - heading "Trousse toilette suspendue" [level=3] [ref=e256]
+            - paragraph [ref=e257]: Organisation hygiène.
+          - generic [ref=e258]:
+            - generic [ref=e259]: Retiré
+            - generic [ref=e260]: Yolan uniquement
+            - generic [ref=e261]: Pas encore
+            - generic [ref=e262]: 0,00 €
+            - generic [ref=e263]: 0 kg
+      - article [ref=e264]:
+        - generic [ref=e265] [cursor=pointer]:
+          - generic [ref=e266]: ✓
+          - generic [ref=e267]:
+            - heading "Dentifrice vegan" [level=3] [ref=e268]
+            - paragraph [ref=e269]: Hygiène base.
+          - generic [ref=e270]:
+            - generic [ref=e271]: Achat
+            - generic [ref=e272]: Yolan uniquement
+            - generic [ref=e273]: Pas encore
+            - generic [ref=e274]: 5,00 €
+            - generic [ref=e275]: 0,1 kg
+      - article [ref=e276]:
+        - generic [ref=e277] [cursor=pointer]:
+          - generic [ref=e278]: ✓
+          - generic [ref=e279]:
+            - heading "Gel douche" [level=3] [ref=e280]
+            - paragraph [ref=e281]: Doux / multiusage.
+          - generic [ref=e282]:
+            - generic [ref=e283]: Achat
+            - generic [ref=e284]: Yolan uniquement
+            - generic [ref=e285]: Pas encore
+            - generic [ref=e286]: 12,00 €
+            - generic [ref=e287]: 0,28 kg
+      - article [ref=e288]:
+        - generic [ref=e289] [cursor=pointer]:
+          - generic [ref=e290]: ✓
+          - generic [ref=e291]:
+            - heading "Crème solaire SPF50 sport" [level=3] [ref=e292]
+            - paragraph [ref=e293]: Soleil festival.
+          - generic [ref=e294]:
+            - generic [ref=e295]: Achat
+            - generic [ref=e296]: Yolan uniquement
+            - generic [ref=e297]: Pas encore
+            - generic [ref=e298]: 15,00 €
+            - generic [ref=e299]: 0,15 kg
+      - article [ref=e300]:
+        - generic [ref=e301] [cursor=pointer]:
+          - generic [ref=e302]: ✓
+          - generic [ref=e303]:
+            - heading "Mouchoirs / papier toilette" [level=3] [ref=e304]
+            - paragraph [ref=e305]: Consommable festival.
+          - generic [ref=e306]:
+            - generic [ref=e307]: Achat
+            - generic [ref=e308]: Yolan uniquement
+            - generic [ref=e309]: Pas encore
+            - generic [ref=e310]: 5,00 €
+            - generic [ref=e311]: 0,25 kg
+      - article [ref=e312]:
+        - generic [ref=e313] [cursor=pointer]:
+          - generic [ref=e314]: ✓
+          - generic [ref=e315]:
+            - heading "Sacs poubelle solides" [level=3] [ref=e316]
+            - paragraph [ref=e317]: Camp propre / rangement sale.
+          - generic [ref=e318]:
+            - generic [ref=e319]: Achat
+            - generic [ref=e320]: Yolan uniquement
+            - generic [ref=e321]: Pas encore
+            - generic [ref=e322]: 5,00 €
+            - generic [ref=e323]: 0,3 kg
+    - generic [ref=e324]:
+      - heading "Nutrition / recovery" [level=2] [ref=e325]
+      - generic [ref=e326]: 1 items · 25,00 € · 0,25 kg
+    - article [ref=e328]:
+      - generic [ref=e329] [cursor=pointer]:
+        - generic [ref=e330]: ✓
+        - generic [ref=e331]:
+          - heading "Électrolytes" [level=3] [ref=e332]
+          - paragraph [ref=e333]: Danse, chaleur, hydratation.
+        - generic [ref=e334]:
+          - generic [ref=e335]: Achat
+          - generic [ref=e336]: Yolan uniquement
+          - generic [ref=e337]: Pas encore
+          - generic [ref=e338]: 25,00 €
+          - generic [ref=e339]: 0,25 kg
+    - generic [ref=e340]:
+      - heading "Nettoyage gourde" [level=2] [ref=e341]
+      - generic [ref=e342]: 2 items · 25,00 € · 0,4 kg
+    - generic [ref=e343]:
+      - article [ref=e344]:
+        - generic [ref=e345] [cursor=pointer]:
+          - generic [ref=e346]: ✓
+          - generic [ref=e347]:
+            - heading "Brosse gourde Takeya" [level=3] [ref=e348]
+            - paragraph [ref=e349]: Nettoyer gourde 1.2L, bouchon, joints.
+          - generic [ref=e350]:
+            - generic [ref=e351]: Achat
+            - generic [ref=e352]: Yolan uniquement
+            - generic [ref=e353]: Pas encore
+            - generic [ref=e354]: 15,00 €
+            - generic [ref=e355]: 0,25 kg
+      - article [ref=e356]:
+        - generic [ref=e357] [cursor=pointer]:
+          - generic [ref=e358]: ✓
+          - generic [ref=e359]:
+            - heading "Pastilles nettoyage bouteille" [level=3] [ref=e360]
+            - paragraph [ref=e361]: Odeurs, électrolytes, résidus.
+          - generic [ref=e362]:
+            - generic [ref=e363]: Achat
+            - generic [ref=e364]: Yolan uniquement
+            - generic [ref=e365]: Pas encore
+            - generic [ref=e366]: 10,00 €
+            - generic [ref=e367]: 0,15 kg
+    - generic [ref=e368]:
+      - heading "Pharmacie / urgence" [level=2] [ref=e369]
+      - generic [ref=e370]: 1 items · 6,00 € · 0,05 kg
+    - article [ref=e372]:
+      - generic [ref=e373] [cursor=pointer]:
+        - generic [ref=e374]: ✓
+        - generic [ref=e375]:
+          - heading "Anti-démangeaisons moustiques" [level=3] [ref=e376]
+          - paragraph [ref=e377]: Moustiques Pologne en juin = probablement brutal.
+        - generic [ref=e378]:
+          - generic [ref=e379]: Achat
+          - generic [ref=e380]: Yolan uniquement
+          - generic [ref=e381]: Pas encore
+          - generic [ref=e382]: 6,00 €
+          - generic [ref=e383]: 0,05 kg
+    - generic [ref=e384]:
+      - heading "Camp basics" [level=2] [ref=e385]
+      - generic [ref=e386]: 2 items · 35,00 € · 0,18 kg
+    - generic [ref=e387]:
+      - article [ref=e388]:
+        - generic [ref=e389] [cursor=pointer]:
+          - generic [ref=e390]: ✓
+          - generic [ref=e391]:
+            - heading "Lanterne LED tente" [level=3] [ref=e392]
+            - paragraph [ref=e393]: Lumière douce pour admin, lecture, rangement sous tente.
+          - generic [ref=e394]:
+            - generic [ref=e395]: Achat
+            - generic [ref=e396]: Yolan uniquement
+            - generic [ref=e397]: Pas encore
+            - generic [ref=e398]: 20,00 €
+            - generic [ref=e399]: 0,1 kg
+      - article [ref=e400]:
+        - generic [ref=e401] [cursor=pointer]:
+          - generic [ref=e402]: ✓
+          - generic [ref=e403]:
+            - heading "Multi-câble USB-C / Lightning" [level=3] [ref=e404]
+            - paragraph [ref=e405]: Charge plusieurs devices sans multiplier les câbles.
+          - generic [ref=e406]:
+            - generic [ref=e407]: Achat
+            - generic [ref=e408]: Yolan uniquement
+            - generic [ref=e409]: Pas encore
+            - generic [ref=e410]: 15,00 €
+            - generic [ref=e411]: 0,08 kg
+    - generic [ref=e412]:
+      - heading "Fumeur" [level=2] [ref=e413]
+      - generic [ref=e414]: 3 items · 158,75 € · 0,68 kg
+    - generic [ref=e415]:
+      - article [ref=e416]:
+        - generic [ref=e417] [cursor=pointer]:
+          - generic [ref=e418]: ✓
+          - generic [ref=e419]:
+            - heading "Papers" [level=3] [ref=e420]
+            - paragraph [ref=e421]: Papers + tips.
+          - generic [ref=e422]:
+            - generic [ref=e423]: Achat
+            - generic [ref=e424]: Yolan uniquement
+            - generic [ref=e425]: Pas encore
+            - generic [ref=e426]: 39,90 €
+            - generic [ref=e427]: 0,25 kg
+      - article [ref=e428]:
+        - generic [ref=e429] [cursor=pointer]:
+          - generic [ref=e430]: ✓
+          - generic [ref=e431]:
+            - heading "Filtres charbon" [level=3] [ref=e432]
+            - paragraph [ref=e433]: Filtres regular.
+          - generic [ref=e434]:
+            - generic [ref=e435]: Achat
+            - generic [ref=e436]: Yolan uniquement
+            - generic [ref=e437]: Pas encore
+            - generic [ref=e438]: 38,90 €
+            - generic [ref=e439]: 0,18 kg
+      - article [ref=e440]:
+        - generic [ref=e441] [cursor=pointer]:
+          - generic [ref=e442]: ✓
+          - generic [ref=e443]:
+            - heading "Grinder premium" [level=3] [ref=e444]
+            - paragraph [ref=e445]: Premium, durable.
+          - generic [ref=e446]:
+            - generic [ref=e447]: Achat
+            - generic [ref=e448]: Yolan uniquement
+            - generic [ref=e449]: Pas encore
+            - generic [ref=e450]: 79,95 €
+            - generic [ref=e451]: 0,25 kg
+  - generic [ref=e452]:
+    - generic [ref=e453]:
+      - generic [ref=e454]:
+        - heading "Hôtels / nuits / logements" [level=2] [ref=e455]
+        - generic [ref=e456]: Organise tes périodes par ville, puis ajoute Option 1 / Option 2 / Option 3 avec lien chambre, prix, paiement et notes allergy/sleep avant de choisir.
+      - button "+ Nuit / hôtel" [ref=e457] [cursor=pointer]
+    - generic [ref=e458]:
+      - article [ref=e459]:
+        - generic [ref=e460] [cursor=pointer]:
+          - generic [ref=e461]:
+            - generic [ref=e462]: Berlin arrivée / reset
+            - generic [ref=e463]: Berlin · Idée · Paiement à vérifier
+            - generic [ref=e464]: Yolan uniquement
+            - generic [ref=e465]: "À remplir : où dormir avant/après van si besoin. Vérifier sol sans moquette, blackout, calme, paiement sur place / préautorisation."
+          - generic [ref=e466]:
+            - generic [ref=e467]: check-in ? → check-out ?
+            - generic [ref=e468]: 0 nuit(s)
+          - generic [ref=e469]:
+            - generic [ref=e470]: 0,00 €
+            - generic [ref=e471]: aucune option choisie
+          - button "Éditer période" [ref=e473]
+      - article [ref=e474]:
+        - generic [ref=e475] [cursor=pointer]:
+          - generic [ref=e476]:
+            - generic [ref=e477]: Nuit retour / buffer
+            - generic [ref=e478]: Berlin · Idée · Paiement à vérifier
+            - generic [ref=e479]: Yolan uniquement
+            - generic [ref=e480]: Option sécurité si arrivée tardive ou fin de séjour. Privilégier official site, cancellation flexible, hard floors.
+          - generic [ref=e481]:
+            - generic [ref=e482]: check-in ? → check-out ?
+            - generic [ref=e483]: 0 nuit(s)
+          - generic [ref=e484]:
+            - generic [ref=e485]: 0,00 €
+            - generic [ref=e486]: aucune option choisie
+          - button "Éditer période" [ref=e488]
+  - paragraph [ref=e489]: "Note prix auto : un site 100% statique ne peut pas fiablement lire les prix de Bergfreunde/Decathlon/Amazon à cause du CORS, JavaScript dynamique et anti-bot. Ici tu mets le prix manuellement dans chaque choix. Si tu veux du vrai auto-refresh des prix, il faudra une petite fonction backend/proxy plus tard."
