@@ -652,10 +652,11 @@ function preserveUserMeta(fresh, old){
   return fresh;
 }
 function migrateLegacyItem(item){
-  if (item.catalogVersion === CATALOG_VERSION) return item;
   const targetName = LEGACY_ITEM_TARGETS[item.name] || '';
   const replacement = targetName ? cloneDefaultItem(targetName) : null;
-  if (replacement && targetName === item.name && !hasGenericChoices(item) && !hasLegacyChoiceShape(item, replacement)) return item;
+  const legacyShape = replacement ? (hasGenericChoices(item) || hasLegacyChoiceShape(item, replacement)) : false;
+  if (item.catalogVersion === CATALOG_VERSION && !legacyShape) return item;
+  if (replacement && targetName === item.name && !legacyShape) return item;
   return replacement ? preserveUserMeta(replacement, item) : item;
 }
 function mergeMissingItems(items){
