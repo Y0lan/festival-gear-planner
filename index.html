@@ -1223,12 +1223,14 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') document.quer
   setLiveUi();
   try {
     const liveId = hashLive();
+    let loadedLiveConfig = null;
     if(liveId) {
       setLiveStatus('Chargement depuis lien live protégé…');
       const config = normalizeLiveConfig(await decodePortable(liveId));
       persistLiveConfig(config);
       const data = await loadFromCloudflareConfig(config);
       applyImportedData(data);
+      loadedLiveConfig = config;
       setLiveStatus(`Chargé depuis lien live protégé ✓ trip ${config.trip} · ${data.updatedAt || ''}`, 'good');
     } else if(portableId) {
       setCloudStatus('Chargement du lien portable…');
@@ -1238,7 +1240,22 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') document.quer
       localStorage.setItem(CLOUD_ID_KEY, portableId);
       setCloudUi(portableId);
       setCloudStatus(`Chargé depuis lien portable ✓ ${data.updatedAt ? 'Snapshot : '+data.updatedAt : ''}`, 'good');
+    } else {
+      const config = liveConfig();
+      if(config.token && config.endpoint && config.trip) {
+        setLiveStatus('Chargement auto depuis Cloudflare…');
+        const data = await loadFromCloudflareConfig(config);
+        applyImportedData(data);
+        loadedLiveConfig = config;
+        setLiveStatus(`Chargé auto depuis Cloudflare ✓ trip ${config.trip} · ${data.updatedAt || ''}`, 'good');
+      }
     }
+    render();
+    suppressAutoSync = false;
+    if(loadedLiveConfig) {
+      saveToCloudflare(false).catch(e => setLiveStatus(`Cloud chargé localement, mais resave migration impossible : ${e.message}`, 'bad'));
+    }
+    return;
   } catch(e) {
     if(hashLive()) {
       setLiveStatus(`Chargement live impossible : ${e.message}`, 'bad');
