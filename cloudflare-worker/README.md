@@ -9,7 +9,6 @@ cd /home/yolan/Projects/plateforme-publique/festival-gear-planner/cloudflare-wor
 npx wrangler login
 npx wrangler kv namespace create PLANNER_KV
 # copy the returned id into wrangler.toml
-npx wrangler secret put SYNC_TOKEN   # optional but recommended
 npx wrangler deploy
 ```
 
@@ -19,18 +18,18 @@ API:
 # Save
 curl -X PUT 'https://festival-gear-planner-sync.<account>.workers.dev/trip/berlin-2026' \
   -H 'Content-Type: application/json' \
-  -H 'Authorization: Bearer <SYNC_TOKEN>' \
   --data @festival-trip-planner.json
 
 # Load
-curl 'https://festival-gear-planner-sync.<account>.workers.dev/trip/berlin-2026' \
-  -H 'Authorization: Bearer <SYNC_TOKEN>'
+curl 'https://festival-gear-planner-sync.<account>.workers.dev/trip/berlin-2026'
 ```
 
 Frontend integration TODO:
 - add endpoint input: Worker URL
 - add trip id input
-- add optional token input
 - PUT plannerData() on save
 - GET and normalizeImportedData() on load
 
+Auth is intentionally off by default for this planner. If you want it private
+again, set `REQUIRE_SYNC_TOKEN = "true"` in `wrangler.toml` and configure the
+`SYNC_TOKEN` secret.

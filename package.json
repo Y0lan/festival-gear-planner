@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "test": "node scripts/check-live-sync.mjs",
     "start": "python -m http.server 8765",
     "deploy": "vercel --prod --yes"
   }

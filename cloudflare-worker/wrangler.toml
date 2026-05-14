@@ -11,6 +11,7 @@ binding = "PLANNER_KV"
 id = "7daf9057960f4dcfb3519ba73676e97f"
 
 [vars]
-# Optional simple shared write/read token. Set a real value with:
+# Public by default: endpoint + trip id are enough for read/write.
+# To make it private again, set REQUIRE_SYNC_TOKEN = "true" and then:
 # npx wrangler secret put SYNC_TOKEN
-# If omitted, any client with the trip id can read/write.
+REQUIRE_SYNC_TOKEN = "false"

@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Festival Gear Planner</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIINfQ13xKsh24LBCoVyLkkWmDBDwrZB6hI=" crossorigin="" />
   <style>
     :root {
       --bg: #090a0d;
@@ -39,7 +40,7 @@
 
     .app { max-width: 1440px; margin: 0 auto; padding: 28px; }
     .hero { display: grid; grid-template-columns: 1.3fr .7fr; gap: 18px; align-items: stretch; margin-bottom: 18px; }
-    .title-card, .summary-card, .toolbar, .item, .hotel-card, .modal-card { border: 1px solid var(--border); background: rgba(16,18,25,.86); backdrop-filter: blur(18px); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .title-card, .summary-card, .toolbar, .item, .hotel-card, .hotel-map-card, .modal-card { border: 1px solid var(--border); background: rgba(16,18,25,.86); backdrop-filter: blur(18px); border-radius: var(--radius); box-shadow: var(--shadow); }
     .title-card { padding: 28px; position: relative; overflow: hidden; }
     .title-card:after { content: ""; position: absolute; right: -80px; top: -80px; width: 220px; height: 220px; background: conic-gradient(from 200deg, transparent, rgba(164,255,63,.20), transparent 65%); border-radius: 999px; }
     h1 { margin: 0 0 10px; font-size: clamp(32px, 5vw, 64px); line-height: .92; letter-spacing: -.06em; }
@@ -101,11 +102,31 @@
     .span-2 { grid-column: span 2; } .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
 
     .choices { display: grid; gap: 8px; margin-top: 12px; }
-    .choice { display: grid; grid-template-columns: 34px 1.1fr .8fr 110px 80px auto; gap: 8px; align-items: center; padding: 10px; border-radius: 14px; background: #0c0e14; border: 1px solid var(--border); }
+    .choice { display: grid; grid-template-columns: 96px 1.1fr .8fr 130px 80px auto; gap: 8px; align-items: center; padding: 10px; border-radius: 14px; background: #0c0e14; border: 1px solid var(--border); transition: border-color .15s, background .15s; }
     .choice.active { border-color: rgba(164,255,63,.65); background: rgba(164,255,63,.06); }
     .choice input[type="radio"] { width: 22px; height: 22px; accent-color: var(--accent); }
+    .nights-stepper { display:inline-flex; align-items:center; gap:0; border:1px solid var(--border); border-radius: 999px; background:#070910; padding:2px; }
+    .choice.active .nights-stepper { border-color: rgba(164,255,63,.55); background: rgba(164,255,63,.08); }
+    .step-btn { width: 26px; height: 26px; border-radius:999px; background: transparent; color: var(--text); border:0; font-size:18px; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; font-weight:700; }
+    .step-btn:not(:disabled):hover { background: rgba(164,255,63,.18); color: #d8ffa1; }
+    .step-btn:disabled { opacity:.35; cursor:not-allowed; }
+    .step-input { width: 36px; height: 26px; text-align:center; background: transparent; color: var(--text); border:0; font-family: var(--mono); font-size:14px; font-weight:800; padding:0; -moz-appearance: textfield; appearance: textfield; }
+    .step-input::-webkit-outer-spin-button, .step-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .step-input:focus { outline: 2px solid rgba(164,255,63,.5); outline-offset: 1px; border-radius: 4px; }
+    .price-block { display:flex; flex-direction:column; align-items:flex-end; gap:2px; min-width: 0; }
+    .price-block .price.muted { opacity: .55; }
+    .choice-pernight { color: var(--muted); font-size: 11px; font-family: var(--mono); white-space: nowrap; }
+    .selection-summary { font-size: 13px; font-family: var(--mono); margin-top: 4px; padding: 3px 8px; border-radius: 999px; display:inline-block; }
+    .selection-summary.state-empty { color: var(--muted); background: rgba(120,128,150,.10); border:1px solid rgba(120,128,150,.20); }
+    .selection-summary.state-ok { color: #bfff8b; background: rgba(164,255,63,.10); border:1px solid rgba(164,255,63,.35); font-weight: 700; }
+    .selection-summary.state-under { color: #ffd66b; background: rgba(255,200,80,.10); border:1px solid rgba(255,200,80,.35); }
+    .selection-summary.state-over { color: #ff9aa2; background: rgba(255,120,130,.10); border:1px solid rgba(255,120,130,.40); }
+    .stay-builder-hint { color: var(--muted); font-size: 12px; padding: 4px 0 10px; line-height: 1.4; }
     .choice-title { font-weight: 750; font-size: 16px; }
     .choice-note { color: var(--muted); font-size: 14px; margin-top: 4px; line-height: 1.35; }
+    .distance-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .distance-chip { color: var(--muted); border:1px solid rgba(100,210,255,.26); background: rgba(100,210,255,.07); border-radius:999px; padding:4px 7px; font-size:11px; line-height:1; white-space:nowrap; }
+    .distance-chip strong { color: var(--text); font-weight:800; }
     .choice a { font-size: 12px; word-break: break-all; }
     .choice-actions { display: flex; gap: 6px; justify-content: flex-end; }
     .empty { color: var(--muted); border: 1px dashed var(--border); padding: 14px; border-radius: 14px; text-align: center; }
@@ -114,9 +135,56 @@
     .sync-status.bad { color: #ff9aa2; }
 
     .hotel-section { margin-top: 28px; }
+    .event-section { margin-top: 28px; }
     .section-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin: 28px 0 12px; }
     .section-top h2 { margin:0; font-size:22px; letter-spacing:-.03em; }
     .section-sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .event-list { display:grid; gap:12px; }
+    .event-card { border:1px solid var(--border); background:rgba(16,18,25,.86); backdrop-filter:blur(18px); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px; display:grid; grid-template-columns:1.2fr .7fr .45fr auto; gap:12px; align-items:center; }
+    .event-card.skipped { opacity:.54; }
+    .event-card.skipped .event-title { text-decoration:line-through; color:var(--muted); }
+    .event-title { font-weight:850; font-size:17px; letter-spacing:-.01em; }
+    .event-meta { color:var(--muted); font-size:13px; margin-top:4px; line-height:1.35; }
+    .event-note { color:var(--muted); font-size:14px; line-height:1.35; margin-top:6px; }
+    .event-date { font-family:var(--mono); font-size:13px; color:var(--text); }
+    .event-actions { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+    .hotel-map-card { overflow:hidden; margin-bottom: 14px; }
+    .hotel-map-head { padding: 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom: 1px solid rgba(40,46,61,.75); }
+    .hotel-map-title { font-size: 17px; font-weight: 850; letter-spacing:-.01em; }
+    .hotel-map-controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+    .hotel-map-controls select { min-width: 260px; }
+    .hotel-map-layout { display:grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0; min-height: 380px; }
+    #hotelMap { min-height: 380px; height: 380px; background:#0b0d12; z-index: 0; }
+    .leaflet-container { font-family: var(--font); background:#0b0d12; }
+    .leaflet-control-attribution { font-size: 10px; }
+    .hotel-map-panel { border-left: 1px solid rgba(40,46,61,.75); background: rgba(11,13,18,.96); padding: 14px; overflow:auto; max-height: 380px; }
+    .hotel-map-switcher { margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid rgba(40,46,61,.6); }
+    .hotel-map-switcher label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:6px; }
+    .hotel-map-switcher select { width:100%; background: rgba(28,32,44,.7); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .hotel-map-switcher .switcher-nav { display:flex; gap:6px; margin-top:6px; }
+    .hotel-map-switcher .switcher-nav button { flex:1; background: rgba(28,32,44,.7); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 5px 8px; font-size: 12px; cursor: pointer; }
+    .hotel-map-switcher .switcher-nav button:hover { background: rgba(40,46,61,.9); }
+    .hotel-map-switcher .switcher-nav button:disabled { opacity:.4; cursor:not-allowed; }
+    .hotel-map-empty { color: var(--muted); border: 1px dashed var(--border); border-radius: 14px; padding: 14px; line-height: 1.45; }
+    .hotel-map-selected h3 { margin:0; font-size:18px; letter-spacing:-.02em; }
+    .hotel-map-selected .map-sub { color:var(--muted); font-size:12px; margin-top:4px; line-height:1.35; }
+    .map-distance-grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:6px; margin:12px 0; }
+    .map-distance-card { border:1px solid rgba(100,210,255,.24); background:rgba(100,210,255,.07); border-radius:12px; padding:8px; min-width:0; }
+    .map-distance-card div:first-child { color:var(--muted); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .map-distance-card strong { display:block; margin-top:2px; font-family:var(--mono); color:var(--text); font-size:13px; }
+    .map-stay-list { display:grid; gap:8px; }
+    .map-stay-option { border:1px solid var(--border); background:#0c0e14; border-radius:14px; padding:10px; display:grid; gap:8px; }
+    .map-stay-top { display:flex; gap:8px; align-items:flex-start; justify-content:space-between; }
+    .map-stay-period { color:var(--muted); font-size:12px; line-height:1.35; }
+    .map-stay-price { text-align:right; font-family:var(--mono); font-weight:800; white-space:nowrap; }
+    .map-stay-bottom { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+    .map-marker { border:1px solid rgba(255,255,255,.38); box-shadow:0 8px 24px rgba(0,0,0,.35); color:#08100a; font-weight:900; font-family:var(--mono); display:grid; place-items:center; }
+    .map-marker.hotel { min-width:50px; height:30px; padding:0 8px; border-radius:999px; background:var(--accent); }
+    .map-marker.hotel.active { background:#fff; border-color:var(--accent); box-shadow:0 0 0 4px rgba(164,255,63,.24), 0 12px 32px rgba(0,0,0,.45); }
+    .map-marker.target { width:30px; height:30px; border-radius:10px; background:var(--accent-2); color:#071018; }
+    .map-marker-label { font-size:11px; line-height:1; }
+    .map-distance-tooltip { background:#0b0d12; color:var(--text); border:1px solid rgba(100,210,255,.36); border-radius:999px; box-shadow:0 8px 24px rgba(0,0,0,.35); font-family:var(--mono); font-size:11px; padding:3px 7px; }
+    .map-distance-tooltip:before { display:none; }
     .hotel-list { display:grid; gap:12px; }
     .hotel-card { padding: 0; overflow:hidden; }
     .hotel-head { padding: 14px; display:grid; grid-template-columns: 1.1fr .8fr .65fr auto; gap: 12px; align-items:center; cursor:pointer; }
@@ -139,11 +207,17 @@
     @media (max-width: 980px) {
       .hero { grid-template-columns: 1fr; }
       .toolbar { grid-template-columns: 1fr 1fr; }
-      .choice { grid-template-columns: 28px 1fr; }
+      .choice { grid-template-columns: 96px 1fr; }
       .choice > * { min-width: 0; }
-      .choice .price, .choice-actions { grid-column: 2; justify-content: flex-start; }
+      .choice .price, .choice-actions, .price-block { grid-column: 1 / -1; justify-content: flex-start; align-items: flex-start; }
+      .price-block { flex-direction: row; gap: 10px; align-items: baseline; }
       .hotel-head { grid-template-columns: 1fr; }
       .hotel-actions { justify-content:flex-start; }
+      .event-card { grid-template-columns:1fr; }
+      .event-actions { justify-content:flex-start; }
+      .hotel-map-layout { grid-template-columns: 1fr; min-height: 0; }
+      .hotel-map-panel { border-left:0; border-top: 1px solid rgba(40,46,61,.75); max-height:none; }
+      #hotelMap { min-height: 300px; height: 300px; }
       .item-head { grid-template-columns: 34px 1fr; }
       .item-meta { grid-column: 2; justify-content: flex-start; }
       .item-body { padding-left: 14px; }
@@ -152,6 +226,10 @@
     @media (max-width: 620px) {
       .app { padding: 14px; }
       .toolbar { position: static; grid-template-columns: 1fr; }
+      .hotel-map-head { align-items:stretch; flex-direction:column; }
+      .hotel-map-controls, .hotel-map-controls select { width:100%; }
+      #hotelMap { min-height: 240px; height: 240px; }
+      .map-distance-grid { grid-template-columns: 1fr; }
       h1 { font-size: 38px; }
     }
   </style>
@@ -194,6 +272,17 @@
 
     <section id="list"></section>
 
+    <section class="event-section">
+      <div class="section-top">
+        <div>
+          <h2>Sorties Berlin / RA</h2>
+          <div class="section-sub">Ajoute les soirées Resident Advisor à suivre : lien RA, date, venue, prix, statut et notes.</div>
+        </div>
+        <button class="btn" id="addEventBtn">+ Event RA</button>
+      </div>
+      <div id="eventList" class="event-list"></div>
+    </section>
+
     <section class="hotel-section">
       <div class="section-top">
         <div>
@@ -201,6 +290,21 @@
           <div class="section-sub">Organise tes périodes par ville, puis ajoute Option 1 / Option 2 / Option 3 avec lien chambre, prix, paiement et notes allergy/sleep avant de choisir.</div>
         </div>
         <button class="btn" id="addHotelBtn">+ Nuit / hôtel</button>
+      </div>
+      <div class="hotel-map-card">
+        <div class="hotel-map-head">
+          <div>
+            <div class="hotel-map-title">Carte hôtels / clubs / récup</div>
+            <div class="section-sub">Clique un hôtel pour tracer les distances directes vers Vabali et les gros spots, puis règle les nuits et le total.</div>
+          </div>
+          <div class="hotel-map-controls">
+            <select id="hotelMapPeriod" aria-label="Période affichée sur la carte"></select>
+          </div>
+        </div>
+        <div class="hotel-map-layout">
+          <div id="hotelMap" role="region" aria-label="Carte des hôtels et points d'intérêt"></div>
+          <aside class="hotel-map-panel" id="hotelMapDetails"></aside>
+        </div>
       </div>
       <div id="hotelList" class="hotel-list"></div>
     </section>
@@ -262,9 +366,9 @@
       <div class="grid" style="margin-top:14px;">
         <div class="field span-6"><label>Cloudflare Worker URL</label><input id="liveEndpoint" placeholder="https://festival-gear-planner-sync...workers.dev"></div>
         <div class="field span-3"><label>Trip ID</label><input id="liveTripId" placeholder="berlin-2026"></div>
-        <div class="field span-3"><label>Sync token</label><input id="liveToken" type="password" placeholder="Bearer token"></div>
+        <div class="field span-3"><label>Sync token optionnel</label><input id="liveToken" type="password" placeholder="Vide = sync publique"></div>
         <div class="field span-12"><label style="display:flex; gap:8px; align-items:center; text-transform:none; letter-spacing:0; font-size:13px;"><input id="liveAutoSync" type="checkbox" checked style="width:auto; accent-color:var(--accent);"> Auto-sync Cloudflare à chaque changement</label></div>
-        <div class="field span-12"><label>Lien live protégé</label><input id="liveLink" readonly placeholder="Créer un lien live pour ouvrir la même synchro en navigation privée"></div>
+        <div class="field span-12"><label>Lien live Cloudflare</label><input id="liveLink" readonly placeholder="Créer un lien live pour ouvrir la même synchro en navigation privée"></div>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:10px;">
         <button class="btn primary" id="catalogSyncBtn">Sync catalogue + Cloudflare</button>
@@ -272,7 +376,7 @@
         <button class="btn" id="liveLoadBtn">Load from Cloudflare</button>
         <button class="btn" id="copyLiveLinkBtn">Créer/copier lien live</button>
       </div>
-      <div class="sync-status" id="liveStatus">Cloudflare live sync prêt : endpoint + trip berlin-2026.</div>
+      <div class="sync-status" id="liveStatus">Cloudflare live sync prêt : endpoint + trip berlin-2026 suffisent.</div>
       <div class="grid" style="margin-top:14px;">
         <div class="field span-12"><label>Données JSON</label><textarea id="jsonBox" style="min-height:280px; font-family:var(--mono); font-size:12px;"></textarea></div>
       </div>
@@ -281,6 +385,26 @@
         <button class="btn" id="downloadJsonBtn">Télécharger JSON</button>
         <button class="btn" id="importJsonBtn">Importer JSON collé</button>
         <button class="btn danger" id="resetBtn">Reset démo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="eventModal" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
+    <div class="modal-card">
+      <div class="modal-head"><h3 id="eventModalTitle">Event RA Berlin</h3><button class="btn small" onclick="closeModal('eventModal')">Fermer</button></div>
+      <div class="grid">
+        <div class="field span-6"><label>Nom event</label><input id="eName" placeholder="ex: Klubnacht, label night, artist..."></div>
+        <div class="field span-3"><label>Date</label><input id="eDate" type="date"></div>
+        <div class="field span-3"><label>Heure</label><input id="eTime" type="time"></div>
+        <div class="field span-5"><label>Venue / club</label><input id="eVenue" placeholder="Berghain, RSO, Kater Blau..."></div>
+        <div class="field span-3"><label>Prix €</label><input id="ePrice" type="number" step="0.01"></div>
+        <div class="field span-4"><label>Statut</label><select id="eStatus"><option value="maybe">Maybe</option><option value="want">Want</option><option value="priority">Priorité</option><option value="ticketed">Ticket pris</option><option value="skip">Skip</option></select></div>
+        <div class="field span-12"><label>Lien Resident Advisor</label><input id="eUrl" placeholder="https://ra.co/events/..."></div>
+        <div class="field span-12"><label>Notes</label><textarea class="note-textarea" id="eNote" placeholder="Lineup, set time, ticket warning, why we care..."></textarea></div>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+        <button class="btn danger" id="deleteEventBtn">Supprimer</button>
+        <button class="btn primary" id="saveEventBtn">Sauver</button>
       </div>
     </div>
   </div>
@@ -327,9 +451,11 @@
     </div>
   </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 const STORAGE_KEY = 'festival-gear-planner-v1';
 const HOTEL_STORAGE_KEY = 'festival-gear-planner-hotels-v1';
+const EVENT_STORAGE_KEY = 'festival-gear-planner-events-v1';
 const CLOUD_ID_KEY = 'festival-gear-planner-cloud-id-v1';
 const LIVE_ENDPOINT_KEY = 'festival-gear-planner-live-endpoint-v1';
 const LIVE_TRIP_KEY = 'festival-gear-planner-live-trip-v1';
@@ -337,6 +463,7 @@ const LIVE_TOKEN_KEY = 'festival-gear-planner-live-token-v1';
 const LIVE_AUTO_KEY = 'festival-gear-planner-live-auto-v1';
 const DEFAULT_LIVE_ENDPOINT = 'https://festival-gear-planner-sync.yolanmaldonado96.workers.dev';
 const DEFAULT_LIVE_TRIP = 'berlin-2026';
+const HAD_LOCAL_DATA = Boolean(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(HOTEL_STORAGE_KEY) || localStorage.getItem(EVENT_STORAGE_KEY));
 const money = new Intl.NumberFormat('fr-FR', { style:'currency', currency:'EUR', maximumFractionDigits: 2 });
 
 const defaultItems = [
@@ -533,12 +660,221 @@ const defaultItems = [
     choice('Diabolo Grinder Alu 4-teilig 58 mm','Drehmoment',19.90,.23,'https://www.drehmoment-headshop.de/diabolo-crusher-alu','Alternative 58 mm, forme plus originale.'),
     choice('Drehmoment Polygon Grinder 4-teilig 63 mm','Drehmoment',31.90,.18,'https://www.drehmoment-headshop.de/drehmoment-poly-gon-cruncher','Plus premium/look, noir ou mix selon stock.')
   ]},
+  {id: uid(), category:'Fumeur', name:'Crusher de poudre', desc:'Broyeur dédié rocks/cristaux → poudre uniforme (harm reduction / dosing).', status:'buy', note:'Complémentaire du grinder herbe. Le Multi-Crusher de Crusher.cards est un format hybride carte/boîtier. Alternative locale : Pill Crusher acrylique avec chambre (Amazon.de ~10€) si livraison US trop chère/longue.', weight:.05, selected:0, choices:[
+    choice('Crusher.cards Multi-Crusher','crusher.cards',19,.05,'https://crusher.cards/product/multi-crusher/','Prix produit confirmé 19,00 € (site EU). Format carte acrylique transparent 107 x 66 x 3 mm. Variants : transparent ou Circuit Board, même prix. Shipping et VAT à ajouter selon adresse livraison.'),
+    choice('Pill Crusher acrylique twist + chambre','Amazon.de',10,.08,'https://www.amazon.de/s?k=Tabletten+M%C3%B6rser+mit+Vorratsbeh%C3%A4lter','Backup local : livraison Prime 1 jour Berlin, format médical mais fonction identique (chambre de stockage poudre).')
+  ]},
+  {id: uid(), category:'Vêtements système', name:'Short statement festival', desc:'Short oversize stylé jour teuf / journées Berlin chaud.', status:'buy', note:'Pièce statement, sert aussi en daily. Sur GOAT vérifier sizing US, frais douane EU et délais instant ship vs standard.', weight:.3, selected:0, choices:[
+    choice('GOAT Death Tarot Shorts (Black)','GOAT.com',51,.3,'https://www.goat.com/apparel/goat-death-tarot-shorts-black-06915-10005gdtsb-blac','Prix confirmé 55 USD ≈ 51 € (taux 0,92). Édition limitée GOAT BF25, basketball silhouette durasheen avec poches + drawstring, motif tarot Death. Ajouter shipping international + VAT 19 % au checkout GOAT.')
+  ]},
+  {id: uid(), category:'Vêtements système', name:'Sneakers polyvalentes', desc:'Une paire ville + marche + teuf modérée. Pas pour boue/pluie.', status:'buy', note:'Achat GOAT instant ship 45 USD ≈ 42€. Modèle non identifié dans l’URL (productTemplateId 1623361, taille code 107). Vérifier modèle exact, correspondance taille GOAT vs ta pointure réelle, et frais douane EU avant validation.', weight:.85, selected:0, choices:[
+    choice('GOAT Instant Ship Sneaker (45 USD, size code 107)','GOAT.com',41,.85,'https://www.goat.com/checkout?productTemplateId=1623361&expectedPriceCents=4500&instantShip=true&shoeCondition=new_no_defects&boxCondition=good_condition&size=107','Prix confirmé 45 USD ≈ 41 € (taux 0,92). New no defects, box good condition, instant ship. Modèle non identifié dans l’URL (productTemplateId 1623361) — confirmer dans le compte GOAT. Ajouter shipping international + VAT 19 % au checkout.')
+  ]},
 ];
 
 const defaultLodgings = [
-  hotel('Berlin arrivée / reset', 'Berlin', '', '', 0, 'idea', 0, 'unknown', '', '', 'À remplir : où dormir avant/après van si besoin. Vérifier sol sans moquette, blackout, calme, paiement sur place / préautorisation.'),
-  hotel('Nuit retour / buffer', 'Berlin', '', '', 0, 'idea', 0, 'unknown', '', '', 'Option sécurité si arrivée tardive ou fin de séjour. Privilégier official site, cancellation flexible, hard floors.')
+  hotel('Avant Fusion - twin confort Vabali/Kater', 'Berlin', '2026-06-11', '2026-06-17', 6, 'idea', 0, 'unknown', '', '', 'Shortlist 6 nuits pour 2 grands : chacun son vrai lit séparé (twin / two single beds ; 2 doubles si dispo), budget cible <800 €, zone Alexanderplatz-Hauptbahnhof entre Vabali et Kater.', 'both'),
+  hotel('Entre PAVOIA et FUSION', 'Berlin', '2026-06-11', '2026-06-24', 13, 'idea', 0, 'unknown', '', '', 'Buffer 13 nuits entre PAVOIA et FUSION - hôtels chill loin de la fête près du Vabali Spa (Moabit/Hauptbahnhof) pour bien se reposer avec ami. Twin partagée ou 2 singles selon budget.', 'both'),
+  hotel('Après Fusion, Avant Bangkok', 'Berlin', '2026-06-30', '2026-07-07', 7, 'idea', 0, 'unknown', '', '', '7 nuits reset Berlin solo : nightlife, magasins, récup avant vol Bangkok. Vérifier guest-friendly via avis Booking récents avant réservation.', 'yolan'),
+  hotel('En Thailande!', 'Thailande', '2026-07-08', '2026-07-13', 5, 'idea', 0, 'unknown', '', '', '5 nuits Pattaya solo, ambiance Walking Street style P.72. Confirmer guest-friendly + no joiner fee sur les avis Agoda récents.', 'yolan')
 ];
+
+// Options hotels - Berlin Avant Fusion twin confort (6 nuits, 2026-06-11 → 2026-06-17, 2 personnes, chacun son lit)
+defaultLodgings[0].options = [
+  hotelOption('Premier Inn Berlin Alexanderplatz', 'premierinn.com', 780, 'https://www.premierinn.com/de/de/hotels/deutschland/berlin/berlin/berlin-alexanderplatz.html', '11-17 juin, 6 nuits pour 2 : vérifier Twin Room / 2 lits séparés au checkout. Très bon compromis Alexanderplatz, rapide Kater, Vabali en U/S-Bahn ou taxi. Budget proche plafond, à reconfirmer live.'),
+  hotelOption('H2 Hotel Berlin Alexanderplatz', 'h-hotels.com', 720, 'https://www.h-hotels.com/en/h2/hotels/h2-hotel-berlin-alexanderplatz', '11-17 juin, 6 nuits pour 2 : viser Comfort Twin / 2 lits simples. Petit-déj souvent inclus, chambre simple mais pratique. Plus proche Kater que Vabali ; demander chambre calme.'),
+  hotelOption('IntercityHotel Berlin Hauptbahnhof', 'hrewards.com', 790, 'https://hrewards.com/en/intercityhotel-berlin-hauptbahnhof', '11-17 juin, 6 nuits pour 2 : Standard Twin / separate beds à confirmer. Meilleur emplacement sommeil + Vabali, Kater en S-Bahn/taxi. Prix à surveiller car proche limite 800 €.'),
+  hotelOption('ibis Berlin Hauptbahnhof', 'all.accor.com', 760, 'https://all.accor.com/hotel/3752/index.en.shtml', '11-17 juin, 6 nuits pour 2 : Twin room, simple, propre, plutôt calme côté Hauptbahnhof/Vabali. Plus loin de Kater mais bon pour dormir. Vérifier que le total reste <800 €.')
+];
+
+// Options hotels - Berlin Entre PAVOIA et FUSION (13 nuits, 2026-06-11 → 2026-06-24, focus chill/repos près Vabali Spa Moabit)
+defaultLodgings[1].options = [
+  hotelOption('A&O Berlin Hauptbahnhof', 'aohostels.com', 650, 'https://www.aohostels.com/en/berlin/berlin-hauptbahnhof/', 'Moabit, ~600m Vabali. Hostel/hôtel ultra-budget, twin privée ~50 €/nuit, single ~35 €. Reset éco max, vibe sociale mais quartier Moabit calme. Pour 2 singles : ~910 €.'),
+  hotelOption('ibis Berlin Hauptbahnhof', 'all.accor.com', 1105, 'https://all.accor.com/hotel/3752/index.en.shtml', 'Moabit, ~700m Vabali. Chaîne Accor basique mais clean & insonorisée, twin ~85 €/nuit. Quartier traditionnel calme, parfait repos avant Fusion. Pour 2 singles séparées : ~1690 €.'),
+  hotelOption('MEININGER Hotel Berlin Tiergarten', 'meininger-hotels.com', 1105, 'https://www.meininger-hotels.com/en/hotels/berlin/hotel-berlin-tiergarten/', 'Moabit Schultheiss-Quartier, ~1.5km Vabali. Le plus chill du lot - quartier créatif relax, cafés/boutiques de quartier, ~85 €/nuit twin. Single dispo si chacun sa chambre.'),
+  hotelOption('Motel One Berlin-Hauptbahnhof', 'motel-one.com', 1235, 'https://www.motel-one.com/en/hotels/berlin/hotel-berlin-hauptbahnhof/', 'Moabit, ~600m Vabali. Design budget chain, single moderne calme ~95 €/nuit (demander chambre côté cour - certains avis signalent bruit gare côté façade). Pour 2 singles : ~2470 €.'),
+  hotelOption('Wyndham Garden Berlin Mitte', 'wyndhamhotels.com', 1235, 'https://www.wyndhamhotels.com/wyndham-garden/berlin-germany/wyndham-garden-berlin-mitte/overview', 'Mitte nord (Gesundbrunnen), ~2km Vabali. 4* dans bâtiment 1920s, fenêtres insonorisées, chambres spacieuses ~95 €/nuit. Très calme, zéro vibe party, idéal pour bien dormir.'),
+  hotelOption('Adina Apartment Hotel Berlin Mitte', 'adinahotels.com', 1495, 'https://adinahotels.com/en/apartments/berlin-mitte/', '~700m Vabali. Aparthotel 4* avec piscine intérieure, sauna, salle sport - chill garanti. Studio ~115 €/nuit ou 1BR ~140 € (un dort en chambre, l\'autre canapé-lit salon). Kitchenette = autonomie repas.')
+];
+
+// Options hotels - Berlin Après Fusion (7 nuits, 2026-06-30 → 2026-07-07)
+defaultLodgings[2].options = [
+  hotelOption('Premier Inn Berlin Alexanderplatz', 'premierinn.com', 910, 'https://www.premierinn.com/de/de/hotels/deutschland/berlin/berlin/berlin-alexanderplatz.html', 'Après Fusion, 7 nuits : même option centrale si vous restez à 2. Demander Twin Room / 2 lits séparés ; bon accès Kater/Alex, Vabali plus loin. Tarif à revérifier sur les dates 30 juin-7 juillet.'),
+  hotelOption('H2 Hotel Berlin Alexanderplatz', 'h-hotels.com', 840, 'https://www.h-hotels.com/en/h2/hotels/h2-hotel-berlin-alexanderplatz', 'Après Fusion, 7 nuits : option twin simple et pratique, souvent intéressante si petit-déj inclus. Demander 2 lits simples + chambre calme, prix à confirmer live.'),
+  hotelOption('IntercityHotel Berlin Hauptbahnhof', 'hrewards.com', 920, 'https://hrewards.com/en/intercityhotel-berlin-hauptbahnhof', 'Après Fusion, 7 nuits : plus calme et proche Vabali/Hauptbahnhof, bien pour récupérer. Standard Twin / separate beds à confirmer, Kater en transport.'),
+  hotelOption('ibis Berlin Hauptbahnhof', 'all.accor.com', 805, 'https://all.accor.com/hotel/3752/index.en.shtml', 'Après Fusion, 7 nuits : option chaîne fiable, twin séparé à confirmer, bon sommeil près Hauptbahnhof/Vabali. Probablement moins nightlife que Alex mais plus repos.'),
+  hotelOption('MEININGER Hotel Berlin Alexanderplatz', 'meininger-hotels.com', 735, 'https://www.meininger-hotels.com/en/hotels/berlin/hotel-berlin-alexanderplatz/', 'Mitte/Alex - Budget moderne chain, single/twin privée ~95-105 €/nuit (confirmé site officiel). Ultra-central U/S-Bahn, vibe jeune. Guest-friendly à vérifier sur avis récents.'),
+  hotelOption('Generator Berlin Alexanderplatz', 'staygenerator.com', 595, 'https://staygenerator.com/hostels/berlin/alexanderplatz', 'Mitte/Alex - Designer hostel chambres privées, bar animé, vibe party social. Estim ~85 €/nuit. Guest-friendly non confirmé.'),
+  hotelOption('Generator Berlin Mitte', 'staygenerator.com', 630, 'https://staygenerator.com/hostels/berlin/mitte', 'Mitte (Oranienburger Str) - Chambres privées, quartier nightlife, vibe social. Estim ~90 €/nuit. Guest-friendly non confirmé.'),
+  hotelOption('St Christophers Inn Berlin - Alexanderplatz', 'st-christophers.co.uk', 490, 'https://www.st-christophers.co.uk/berlin/alexanderplatz-hostel/', 'Mitte/Alex - Belushi’s bar attenant, party hostel, chambres privées dispo. Estim ~70 €/nuit. Guest-friendly non confirmé.'),
+  hotelOption('Motel One Berlin-Alexanderplatz', 'motel-one.com', 833, 'https://www.motel-one.com/en/hotels/berlin/hotel-berlin-alexanderplatz/', 'Mitte/Alex - Design budget chain, chambres single, vibe pro/calme. Estim ~119 €/nuit. Guest-friendly variable selon réception.'),
+  hotelOption('Axel Hotel Berlin (Adults Only)', 'axelhotels.com', 1155, 'https://www.axelhotels.com/en/axel-hotel-berlin/hotel', 'Schöneberg gay village - Hetero-friendly, rooftop pool/sauna, vibe party. Estim ~165 €/nuit. Guest-friendly confirmé (flagship LGBTQ+).'),
+  hotelOption('Garner Hotel Berlin - Schöneberg', 'ihg.com', 770, 'https://www.ihg.com/garner-hotels/hotels/us/en/berlin/berpd/hoteldetail', 'Schöneberg - Garner by IHG, vibe calme, proche Nollendorfplatz/KaDeWe + red light. Estim ~110 €/nuit. Guest-friendly non confirmé.'),
+  hotelOption('Toms Hotel Berlin', 'berlin.de', 805, 'https://www.berlin.de/hotels/8938842-1686962-toms-hotel.html', 'Schöneberg Motzstraße - Petit gay hotel à côté de Tom’s Bar, vibe animée. Estim ~115 €/nuit. Guest-friendly confirmé (gay hotel).'),
+  hotelOption('Industriepalast Hostel Berlin', 'industriepalast.de', 385, 'https://www.industriepalast.de/en/hostel', 'Friedrichshain (Warschauer Str) - Hostel chambres single, proche Berghain/RAW, vibe party techno. Estim ~55 €/nuit. Guest-friendly non confirmé.'),
+  hotelOption('BackpackerBerlin Hostel', 'backpackerberlin.com', 350, 'https://www.backpackerberlin.com/?language=English', 'Friedrichshain - Petit hostel privé, vibe chill/budget, proche RAW/clubs techno. Estim ~50 €/nuit. Guest-friendly non confirmé.')
+];
+
+// Options hotels - Pattaya (5 nuits, 2026-07-08 → 2026-07-13)
+defaultLodgings[3].options = [
+  hotelOption('P.72 Hotel Pattaya', 'agoda.com', 105, 'https://www.agoda.com/p-72-hotel/hotel/pattaya-th.html', 'Walking Street - Référence du voyage. Budget basic ~800 THB/nuit (~21 €), bruit party garanti. Joiner-friendly confirmé, no fee.'),
+  hotelOption('Walking Street Guest House', 'agoda.com', 92, 'https://www.agoda.com/walking-street-guest-house/hotel/pattaya-th.html', 'Walking Street pile - Budget micro-rooms ~700 THB/nuit (~18 €), vibe wild non-stop. Joiner-friendly confirmé, no fee.'),
+  hotelOption('Grand Hotel Pattaya', 'agoda.com', 145, 'https://www.agoda.com/grand-hotel-pattaya/hotel/pattaya-th.html', 'Soi 14 (2 min Walking Street) - Mid-range avec balcon, vue mer possible ~1100 THB/nuit (~29 €). Joiner-friendly confirmé.'),
+  hotelOption('The Encore Hotel Pattaya', 'agoda.com', 86, 'https://www.agoda.com/walking-street-encore-hotel/hotel/pattaya-th.html', 'Soi 14 entrée Walking Street - Budget très basic ~650 THB/nuit (~17 €). Joiner-friendly commonly reported, populaire nightlife.'),
+  hotelOption('The Classroom Hotel Pattaya', 'agoda.com', 158, 'https://www.agoda.com/the-classroom-hotel/hotel/pattaya-th.html', 'Central (Soi Buakhao) - Adults-only mid-range, sports bar, ~1200 THB/nuit (~32 €). Joiner-friendly confirmé, no fee.'),
+  hotelOption('Cloudotel Walking Street Pattaya', 'agoda.com', 164, 'https://www.agoda.com/cloudotel-walking-street-h3931859/hotel/pattaya-th.html', 'Sud Walking Street - Tour moderne mid-range ~1250 THB/nuit (~33 €). Plus calme que les options pile sur WS. Guest-friendly commonly reported.'),
+  hotelOption('W14 Pattaya', 'agoda.com', 184, 'https://www.agoda.com/w-14-hotel/hotel/pattaya-th.html', 'Soi 14 (1 min Walking Street) - Mid-range avec piscine, ~1400 THB/nuit (~37 €), vibe calme avec accès WS facile. Joiner-friendly confirmé.'),
+  hotelOption('Marine Plaza Hotel Pattaya', 'agoda.com', 151, 'https://www.agoda.com/marine-plaza-hotel-pattaya/hotel/pattaya-th.html', 'Beach Road central - 170 chambres mid-range, face à un club WS, ~1150 THB/nuit (~30 €). Joiner-friendly confirmé, no joiner charge.')
+];
+
+const defaultEvents = [
+  event(
+    'Renate x Petrified Phoenix',
+    '2026-06-13', '14:00',
+    'Renate (Friedrichshain)',
+    'maybe', 22,
+    'https://ra.co/events/2430378',
+    'Day-to-night 14h → 8h dim. Open air jardin (gratuit avant 21h) + 3 floors (BLACK/GREEN/RED) en takeover Petrified Phoenix. Vibe melodic/house/hypnotic, public chill, ambiance Renate. Cashless only. Lineup: Henning Seebode, Leon Licht, Rōse (CH), Nic Lorenz, Daniel Neuland, Avocado x Dave Dinger, Martin Ka.'
+  ),
+  event(
+    'Space Motion (Open Air)',
+    '2026-06-13', '18:00',
+    'Ritter Butzke (Kreuzberg)',
+    'maybe', 0,
+    'https://ra.co/events/2420260',
+    'Open air cour Ritter Butzke, gratuit avant 19h. 18h sam → 7h dim. Melodic/progressive techno style Afterlife/Cercle. Très accessible et planant. Kreuzberg central, beaucoup plus proche Vabali que RSO. Tickets: club.ritterbutzke.com/event/130626-SpaceMotion-OpenAir'
+  ),
+  event(
+    'Lustgarten (sex-positive open air)',
+    '2026-06-14', '14:00',
+    '://about blank (Friedrichshain)',
+    'maybe', 8,
+    'https://ra.co/events/2279639',
+    'Dim après-midi 14h → 22h (calm down jusqu’à 23h). 5-10€. Sex-positive open air queer-friendly, jardin/darkroom/showers, dresscode "shoes at least", ask-first/act-according, awareness team. House + techno curated. 21+. Parfait debrief lendemain après Renate/Space Motion. COLLÉ à Else (même adresse Markgrafendamm/Treptowers) → combo possible : Lustgarten aprem puis Else night.'
+  ),
+  event(
+    'Else x Zack Fox, DJ Fuckoff x Yung Singh, Tash LC',
+    '2026-06-14', '14:00',
+    'Else (Treptower Park)',
+    'maybe', 25,
+    'https://ra.co/events/2414136',
+    'Dim 14h → 6h lun. Open air sous toit transparent (pluie OK), indoor ouvre 22h, terrasse riverside, pizza. 21+, cashless uniquement. Genres: House + Bass / global club / UK funky / bhangra / baile - PAS du techno droit. Lineup: Zack Fox, DJ Fuckoff x Yung Singh (b2b), Tash LC (NTS), Berenice, Hanaby, RONI, Justforfun live. COLLÉ à ://about blank (Lustgarten) - même adresse Markgrafendamm/Treptowers → combo Lustgarten aprem + Else night possible.'
+  ),
+  event(
+    '11 Years Der Weiße Hase (Freidreh)',
+    '2026-06-19', '21:00',
+    'Der Weiße Hase (RAW-Gelände)',
+    'maybe', 0,
+    'https://ra.co/events/2422029',
+    'Anniv 11 ans du club, marathon 4 nuits / 5 jours, 55 DJs total - cet event RA = ven 21h → sam 11h. Hard techno / acid / industrial pur Berlin underground. Petit club ~250 cap au RAW-Gelände (Warschauer Str), super local Berlin, peu de touristes. Lineup TBA = pari sur le club. Bien placé entre Pavoia et Fusion.'
+  )
+];
+
+const HOTEL_OPTION_LINK_FIXES = new Map([
+  ['generator berlin alexanderplatz', {
+    site: 'staygenerator.com',
+    url: 'https://staygenerator.com/hostels/berlin/alexanderplatz',
+    staleUrls: ['https://staygenerator.com/hostels/berlin-alexanderplatz']
+  }],
+  ['generator berlin mitte', {
+    site: 'staygenerator.com',
+    url: 'https://staygenerator.com/hostels/berlin/mitte',
+    staleUrls: ['https://staygenerator.com/hostels/berlin-mitte']
+  }],
+  ['st christophers inn berlin - alexanderplatz', {
+    site: 'st-christophers.co.uk',
+    url: 'https://www.st-christophers.co.uk/berlin/alexanderplatz-hostel/',
+    staleUrls: ['https://www.st-christophers.co.uk/hostels/berlin']
+  }],
+  ['axel hotel berlin (adults only)', {
+    site: 'axelhotels.com',
+    url: 'https://www.axelhotels.com/en/axel-hotel-berlin/hotel',
+    staleUrls: ['https://axelhotels.com/en/berlin/', 'https://www.axelhotels.com/en/berlin/']
+  }],
+  ['garner hotel berlin - schöneberg', {
+    site: 'ihg.com',
+    url: 'https://www.ihg.com/garner-hotels/hotels/us/en/berlin/berpd/hoteldetail',
+    staleSites: ['all.accor.com'],
+    staleUrls: ['https://all.accor.com/hotel/B5G3/index.en.shtml']
+  }],
+  ['toms hotel berlin', {
+    site: 'berlin.de',
+    url: 'https://www.berlin.de/hotels/8938842-1686962-toms-hotel.html',
+    staleSites: ['tomshotel.de'],
+    staleUrls: ['https://www.tomshotel.de/en/', 'https://www.tomshotel.de/']
+  }],
+  ['industriepalast hostel berlin', {
+    site: 'industriepalast.de',
+    url: 'https://www.industriepalast.de/en/hostel',
+    staleSites: ['industriepalast-hostel.com'],
+    staleUrls: ['https://www.industriepalast-hostel.com/en/', 'https://industriepalast-hostel.com/en/']
+  }],
+  ['backpackerberlin hostel', {
+    site: 'backpackerberlin.com',
+    url: 'https://www.backpackerberlin.com/?language=English',
+    staleUrls: ['http://www.backpackerberlin.com/en/', 'https://www.backpackerberlin.com/en/']
+  }],
+  ['cloudotel walking street pattaya', {
+    site: 'agoda.com',
+    url: 'https://www.agoda.com/cloudotel-walking-street-h3931859/hotel/pattaya-th.html',
+    staleUrls: ['https://www.agoda.com/cloudotel-walking-street/hotel/pattaya-th.html']
+  }]
+]);
+
+const BERLIN_DISTANCE_TARGETS = [
+  { label: 'Vabali', lat: 52.5286, lng: 13.3681 },
+  { label: 'Kater', lat: 52.5119, lng: 13.4265 },
+  { label: 'Sisyphos', lat: 52.4934, lng: 13.4935 },
+  { label: 'KitKat', lat: 52.5105, lng: 13.4160 }
+];
+
+const HOTEL_MAP_TARGETS = {
+  berlin: [
+    { label: 'Vabali', type: 'spa', lat: 52.5286, lng: 13.3681 },
+    { label: 'Kater', type: 'club', lat: 52.5119, lng: 13.4265 },
+    { label: 'Berghain', type: 'club', lat: 52.5111, lng: 13.4436 },
+    { label: 'Sisyphos', type: 'club', lat: 52.4934, lng: 13.4935 },
+    { label: 'KitKat', type: 'club', lat: 52.5105, lng: 13.4160 },
+    { label: 'Tresor', type: 'club', lat: 52.5101, lng: 13.4196 },
+    { label: 'Watergate', type: 'club', lat: 52.5000, lng: 13.4456 },
+    { label: 'RSO', type: 'club', lat: 52.4598, lng: 13.5251 }
+  ],
+  pattaya: [
+    { label: 'Walking Street', type: 'nightlife', lat: 12.9278, lng: 100.8742 },
+    { label: 'Beach Road', type: 'area', lat: 12.9349, lng: 100.8790 },
+    { label: 'Soi Buakhao', type: 'area', lat: 12.9308, lng: 100.8850 }
+  ]
+};
+
+const HOTEL_OPTION_COORDS = new Map([
+  ['a&o berlin hauptbahnhof', { lat: 52.5310, lng: 13.3644 }],
+  ['ibis berlin hauptbahnhof', { lat: 52.5268, lng: 13.3698 }],
+  ['premier inn berlin alexanderplatz', { lat: 52.5196, lng: 13.4191 }],
+  ['h2 hotel berlin alexanderplatz', { lat: 52.5243, lng: 13.4167 }],
+  ['intercityhotel berlin hauptbahnhof', { lat: 52.5256, lng: 13.3693 }],
+  ['meininger hotel berlin tiergarten', { lat: 52.5250, lng: 13.3449 }],
+  ['motel one berlin-hauptbahnhof', { lat: 52.5259, lng: 13.3697 }],
+  ['wyndham garden berlin mitte', { lat: 52.5554, lng: 13.3841 }],
+  ['adina apartment hotel berlin mitte', { lat: 52.5272, lng: 13.3787 }],
+  ['meininger hotel berlin alexanderplatz', { lat: 52.5314, lng: 13.4127 }],
+  ['generator berlin alexanderplatz', { lat: 52.5261, lng: 13.4186 }],
+  ['generator berlin mitte', { lat: 52.5251, lng: 13.3946 }],
+  ['st christophers inn berlin - alexanderplatz', { lat: 52.5277, lng: 13.4116 }],
+  ['motel one berlin-alexanderplatz', { lat: 52.5198, lng: 13.4130 }],
+  ['axel hotel berlin (adults only)', { lat: 52.5009, lng: 13.3410 }],
+  ['garner hotel berlin - schöneberg', { lat: 52.4987, lng: 13.3607 }],
+  ['toms hotel berlin', { lat: 52.4985, lng: 13.3489 }],
+  ['industriepalast hostel berlin', { lat: 52.5057, lng: 13.4491 }],
+  ['backpackerberlin hostel', { lat: 52.5084, lng: 13.4618 }],
+  ['p.72 hotel pattaya', { lat: 12.9279, lng: 100.8744 }],
+  ['walking street guest house', { lat: 12.9276, lng: 100.8741 }],
+  ['grand hotel pattaya', { lat: 12.9277, lng: 100.8736 }],
+  ['the encore hotel pattaya', { lat: 12.9281, lng: 100.8745 }],
+  ['the classroom hotel pattaya', { lat: 12.9296, lng: 100.8751 }],
+  ['cloudotel walking street pattaya', { lat: 12.9269, lng: 100.8760 }],
+  ['w14 pattaya', { lat: 12.9277, lng: 100.8740 }],
+  ['marine plaza hotel pattaya', { lat: 12.9271, lng: 100.8754 }]
+]);
 
 const CATALOG_VERSION = 'poland-15d-products-v5';
 const LEGACY_ITEM_TARGETS = {
@@ -576,17 +912,30 @@ const LEGACY_ITEM_TARGETS = {
 };
 
 let state = mergeMissingItems(load());
-let hotels = loadHotels();
+let hotels = mergeMissingHotelOptions(loadHotels());
+let events = mergeMissingEvents(loadEvents());
 let editingItemId = null;
 let editingChoiceItemId = null;
 let editingChoiceId = null;
 let editingHotelId = null;
 let editingHotelOptionHotelId = null;
 let editingHotelOptionId = null;
+let editingEventId = null;
+let hotelMap = null;
+let hotelMapMarkers = null;
+let hotelMapLines = null;
+let hotelMapFilter = 'berlin-all';
+let hotelMapLastFitKey = '';
+let selectedHotelMapKey = '';
 
 function uid(){ return 'id-' + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4); }
 function safeId(s){ return typeof s === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(s) ? s : uid(); }
 function safeUrl(u){ const s = typeof u === 'string' ? u.trim() : ''; return /^https?:\/\//i.test(s) ? s : ''; }
+function normalizeEventUrl(u){
+  const s = typeof u === 'string' ? u.trim() : '';
+  if (/^(?:www\.)?ra\.co\//i.test(s)) return `https://${s.replace(/^www\./i, '')}`;
+  return safeUrl(s);
+}
 function parseNum(v){ if (v === '' || v == null) return 0; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : 0; }
 async function copyToClipboard(text){
   try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; } } catch(e) {}
@@ -594,8 +943,9 @@ async function copyToClipboard(text){
   return false;
 }
 function choice(name, site, price, weight, url, note){ return { id: uid(), name, site, price, weight, url, note }; }
-function hotelOption(name, site, price, url, note, status='option'){ return { id: uid(), name, site, price, url, note, status }; }
+function hotelOption(name, site, price, url, note, status='option', nightsSelected=0){ return { id: uid(), name, site, price, url, note, status, nightsSelected }; }
 function hotel(name, city, from, to, nights, status, price, payment, site, url, note, audience='yolan'){ return { id: uid(), name, city, from, to, nights, status, price, payment, site, url, note, audience, selected:0, options:[] }; }
+function event(name, date, time, venue, status, price, url, note){ return { id: uid(), name, date, time, venue, status, price, url, note }; }
 function load(){
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) return structuredClone(defaultItems);
@@ -661,9 +1011,37 @@ function preserveUserMeta(fresh, old){
   if (oldChoice) {
     const sameChoiceIdx = (fresh.choices || []).findIndex(c => c.name === oldChoice.name || (c.url && oldChoice.url && c.url === oldChoice.url));
     if (sameChoiceIdx >= 0) fresh.selected = sameChoiceIdx;
+    else if (oldChoice.name && !genericStoreUrl(oldChoice.url)) {
+      const restored = structuredClone(oldChoice);
+      restored.id = safeId(restored.id);
+      fresh.choices ||= [];
+      fresh.choices.push(restored);
+      fresh.selected = fresh.choices.length - 1;
+    }
   }
   fresh.catalogVersion = CATALOG_VERSION;
   return fresh;
+}
+function itemIdentity(item){ return LEGACY_ITEM_TARGETS[item.name] || item.name; }
+function mergeCurrentUserItems(importedItems, currentItems){
+  const currentByIdentity = new Map();
+  currentItems.forEach(item => currentByIdentity.set(itemIdentity(item), item));
+  const merged = importedItems.map(item => {
+    const old = currentByIdentity.get(item.name) || currentByIdentity.get(itemIdentity(item));
+    return old ? preserveUserMeta(structuredClone(item), old) : item;
+  });
+  const mergedKeys = new Set(merged.map(itemIdentity));
+  currentItems.forEach(item => {
+    const key = itemIdentity(item);
+    if (!mergedKeys.has(key)) {
+      const clone = structuredClone(item);
+      if (!clone.catalogVersion) clone.catalogVersion = CATALOG_VERSION;
+      merged.push(clone);
+      mergedKeys.add(key);
+    }
+  });
+  merged.forEach(normalizeItem);
+  return merged;
 }
 function migrateLegacyItem(item){
   const targetName = LEGACY_ITEM_TARGETS[item.name] || '';
@@ -696,6 +1074,12 @@ function loadHotels(){
   try { const parsed = JSON.parse(raw); parsed.forEach(normalizeHotel); return parsed; }
   catch(e) { alert('Sauvegarde logements corrompue : ' + e.message + '\nUne copie a été placée dans ' + HOTEL_STORAGE_KEY + '-backup. Les logements démo vont être chargés.'); localStorage.setItem(HOTEL_STORAGE_KEY + '-backup', raw); return structuredClone(defaultLodgings).map(h => (normalizeHotel(h), h)); }
 }
+function loadEvents(){
+  const raw = localStorage.getItem(EVENT_STORAGE_KEY);
+  if (!raw) return structuredClone(defaultEvents).map(e => (normalizeEvent(e), e));
+  try { const parsed = JSON.parse(raw); parsed.forEach(normalizeEvent); return parsed; }
+  catch(e) { alert('Sauvegarde events corrompue : ' + e.message + '\nUne copie a été placée dans ' + EVENT_STORAGE_KEY + '-backup. Les events démo vont être chargés.'); localStorage.setItem(EVENT_STORAGE_KEY + '-backup', raw); return structuredClone(defaultEvents).map(ev => (normalizeEvent(ev), ev)); }
+}
 function normalizeHotel(h){
   h.id = safeId(h.id);
   if (!h.audience) h.audience = 'yolan';
@@ -703,6 +1087,154 @@ function normalizeHotel(h){
   h.options.forEach(o => { o.id = safeId(o.id); });
   if (!h.options.length && (h.url || h.price || h.site)) h.options.push(hotelOption(h.name || 'Option 1', h.site || '', Number(h.price || 0), h.url || '', h.note || '', h.status === 'booked' || h.status === 'paid' ? 'booked' : 'option'));
   h.selected = Math.max(0, Math.min(Number(h.selected || 0), Math.max(0, h.options.length - 1)));
+  const periodNights = Math.max(0, Number(h.nights || 0));
+  const anyNightsSelected = h.options.some(o => Number(o.nightsSelected) > 0);
+  h.options.forEach((o, idx) => {
+    let n = Number(o.nightsSelected);
+    if (!Number.isFinite(n) || n < 0) n = 0;
+    o.nightsSelected = Math.floor(n);
+    if (!anyNightsSelected && periodNights > 0) {
+      const isLegacyActive = idx === (h.selected || 0) && (o.status === 'booked' || o.status === 'favorite' || h.status === 'booked' || h.status === 'paid');
+      if (isLegacyActive) o.nightsSelected = periodNights;
+    }
+  });
+}
+function normalizeEvent(e){
+  e.id = safeId(e.id);
+  e.name = String(e.name || '').trim();
+  e.date = String(e.date || '').trim();
+  e.time = String(e.time || '').trim();
+  e.venue = String(e.venue || '').trim();
+  e.status = ['maybe','want','priority','ticketed','skip'].includes(e.status) ? e.status : 'maybe';
+  e.price = parseNum(e.price);
+  e.url = normalizeEventUrl(e.url);
+  e.note = String(e.note || '').trim();
+}
+function hotelIdentity(h){ return `${String(h.name || '').trim().toLowerCase()}|${String(h.city || '').trim().toLowerCase()}`; }
+function hotelOptionKey(o){ return String(o && o.name || '').trim().toLowerCase(); }
+function eventIdentity(e){
+  const url = normalizeStoredUrl(e?.url);
+  if (url) return `url:${url}`;
+  return `event:${String(e?.date || '').trim().toLowerCase()}|${String(e?.venue || '').trim().toLowerCase()}|${String(e?.name || '').trim().toLowerCase()}`;
+}
+function cloneDefaultHotel(h){
+  const fresh = structuredClone(h);
+  normalizeHotel(fresh);
+  return fresh;
+}
+function normalizeStoredUrl(u){ return String(u || '').trim().replace(/\/+$/, '').toLowerCase(); }
+function normalizeSite(s){ return String(s || '').trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '').toLowerCase(); }
+function isKnownBadHotelOptionUrl(url){
+  const s = String(url || '').trim().toLowerCase();
+  return /(?:[?&](?:page|p)=44(?:&|$)|\/page\/44(?:\/|$))/.test(s);
+}
+function updateKnownHotelOptionLinks(currentHotels){
+  if (!Array.isArray(currentHotels)) return;
+  currentHotels.forEach(h => (Array.isArray(h.options) ? h.options : []).forEach(o => {
+    const fix = HOTEL_OPTION_LINK_FIXES.get(hotelOptionKey(o));
+    if (!fix) return;
+    const staleUrls = new Set((fix.staleUrls || []).map(normalizeStoredUrl));
+    const staleSites = new Set((fix.staleSites || []).map(normalizeSite));
+    const currentUrl = normalizeStoredUrl(o.url);
+    const shouldUpdateUrl = !safeUrl(o.url) || staleUrls.has(currentUrl) || isKnownBadHotelOptionUrl(o.url);
+    if (shouldUpdateUrl) {
+      o.url = fix.url;
+      o.site = fix.site;
+      return;
+    }
+    if (!o.site || staleSites.has(normalizeSite(o.site))) o.site = fix.site;
+  }));
+}
+function mergeCurrentUserHotels(importedHotels, currentHotels){
+  const merged = structuredClone(currentHotels);
+  importedHotels.forEach(hotel => {
+    const exists = merged.some(h => h.id === hotel.id || hotelIdentity(h) === hotelIdentity(hotel));
+    if (!exists) merged.push(structuredClone(hotel));
+  });
+  merged.forEach(normalizeHotel);
+  return sortHotelsChronologically(merged);
+}
+function mergeCurrentUserEvents(importedEvents, currentEvents){
+  const merged = structuredClone(currentEvents);
+  importedEvents.forEach(event => {
+    const exists = merged.some(e => e.id === event.id || eventIdentity(e) === eventIdentity(event));
+    if (!exists) merged.push(structuredClone(event));
+  });
+  merged.forEach(normalizeEvent);
+  return sortEventsChronologically(merged);
+}
+function hotelDateMs(value, fallback=Number.MAX_SAFE_INTEGER){
+  if (!value) return fallback;
+  const ms = Date.parse(`${value}T00:00:00`);
+  return Number.isFinite(ms) ? ms : fallback;
+}
+function compareHotelsChronologically(a, b){
+  const startDiff = hotelDateMs(a?.from) - hotelDateMs(b?.from);
+  if (startDiff) return startDiff;
+  const endDiff = hotelDateMs(a?.to) - hotelDateMs(b?.to);
+  if (endDiff) return endDiff;
+  return String(a?.name || '').localeCompare(String(b?.name || ''), 'fr');
+}
+function sortHotelsChronologically(list){
+  if (Array.isArray(list)) list.sort(compareHotelsChronologically);
+  return list;
+}
+function compareEventsChronologically(a, b){
+  const dateDiff = hotelDateMs(a?.date) - hotelDateMs(b?.date);
+  if (dateDiff) return dateDiff;
+  const timeDiff = String(a?.time || '99:99').localeCompare(String(b?.time || '99:99'));
+  if (timeDiff) return timeDiff;
+  return String(a?.name || '').localeCompare(String(b?.name || ''), 'fr');
+}
+function sortEventsChronologically(list){
+  if (Array.isArray(list)) list.sort(compareEventsChronologically);
+  return list;
+}
+function mergeMissingEvents(currentEvents){
+  if (!Array.isArray(currentEvents)) return currentEvents;
+  const seen = new Set(currentEvents.map(eventIdentity));
+  defaultEvents.forEach(def => {
+    const key = eventIdentity(def);
+    if (!key || seen.has(key)) return;
+    currentEvents.push({ ...structuredClone(def), id: uid() });
+    seen.add(key);
+  });
+  currentEvents.forEach(normalizeEvent);
+  return sortEventsChronologically(currentEvents);
+}
+function mergeMissingHotelOptions(currentHotels){
+  if (!Array.isArray(currentHotels)) return currentHotels;
+  updateKnownHotelOptionLinks(currentHotels);
+  const defaultsByIdentity = new Map();
+  defaultLodgings.forEach(d => defaultsByIdentity.set(hotelIdentity(d), d));
+  const seenHotels = new Set(currentHotels.map(hotelIdentity));
+  currentHotels.forEach(h => {
+    const def = defaultsByIdentity.get(hotelIdentity(h));
+    if (!def || !Array.isArray(def.options) || !def.options.length) return;
+    h.options = Array.isArray(h.options) ? h.options : [];
+    const seen = new Set(h.options.map(o => String(o && o.name || '').trim().toLowerCase()));
+    def.options.forEach(opt => {
+      const key = String(opt && opt.name || '').trim().toLowerCase();
+      if (!key || seen.has(key)) return;
+      h.options.push({ ...opt, id: uid() });
+      seen.add(key);
+    });
+  });
+  defaultLodgings.forEach(def => {
+    const key = hotelIdentity(def);
+    if (seenHotels.has(key)) return;
+    currentHotels.push(cloneDefaultHotel(def));
+    seenHotels.add(key);
+  });
+  return sortHotelsChronologically(currentHotels);
+}
+function backupLocalPlanner(source){
+  if(!HAD_LOCAL_DATA) return;
+  try {
+    localStorage.setItem(`${STORAGE_KEY}-backup-before-${source}`, JSON.stringify(state));
+    localStorage.setItem(`${HOTEL_STORAGE_KEY}-backup-before-${source}`, JSON.stringify(hotels));
+    localStorage.setItem(`${EVENT_STORAGE_KEY}-backup-before-${source}`, JSON.stringify(events));
+  } catch(e) {}
 }
 let autoSyncTimer = null;
 let suppressAutoSync = false;
@@ -710,12 +1242,13 @@ function save(){
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     localStorage.setItem(HOTEL_STORAGE_KEY, JSON.stringify(hotels));
+    localStorage.setItem(EVENT_STORAGE_KEY, JSON.stringify(events));
   } catch(e) {
     alert('Sauvegarde locale impossible (' + e.name + ') : ' + e.message + '\nLibère de l\'espace dans le navigateur ou exporte ton JSON.');
   }
   scheduleAutoSync();
 }
-function plannerData(){ return {items: state, hotels, updatedAt: new Date().toISOString(), schema: 2}; }
+function plannerData(){ return {items: state, hotels, events, updatedAt: new Date().toISOString(), schema: 3}; }
 function cloudSyncUrl(id){ return `${location.origin}${location.pathname}#data=${encodeURIComponent(id)}`; }
 function liveSyncUrl(id){ return `${location.origin}${location.pathname}#live=${encodeURIComponent(id)}`; }
 function hashValue(name){
@@ -742,9 +1275,14 @@ function setCloudStatus(msg, cls=''){
   el.textContent = msg;
 }
 function normalizeImportedData(parsed){
-  if(Array.isArray(parsed)) return {items: parsed, hotels};
+  if(Array.isArray(parsed)) return {items: parsed, hotels, events};
   if(!parsed || !Array.isArray(parsed.items)) throw new Error('JSON doit contenir items[]');
-  return {items: parsed.items, hotels: Array.isArray(parsed.hotels) ? parsed.hotels : hotels, updatedAt: parsed.updatedAt};
+  return {
+    items: parsed.items,
+    hotels: Array.isArray(parsed.hotels) ? parsed.hotels : hotels,
+    events: Array.isArray(parsed.events) ? parsed.events : events,
+    updatedAt: parsed.updatedAt
+  };
 }
 async function encodePortable(data){
   const bytes = new TextEncoder().encode(JSON.stringify(data));
@@ -775,13 +1313,291 @@ function ownershipCovers(item){
   if ((item.audience || 'yolan') === 'yolan' && own === 'yolan') return true;
   return false;
 }
-function itemCost(item){ const ch = activeChoice(item); return item.status === 'buy' && ch && !ownershipCovers(item) ? Number(ch.price ?? 0) : 0; }
-function activeHotelOption(h){ return h.options?.[h.selected || 0] || null; }
+function itemCost(item){ const ch = activeChoice(item); return ['buy','rent'].includes(item.status) && ch ? Number(ch.price ?? 0) : 0; }
+function activeHotelOption(h){
+  if (!h?.options?.length) return null;
+  const picked = h.options.find(o => Number(o.nightsSelected) > 0);
+  if (picked) return picked;
+  return h.options[h.selected || 0] || null;
+}
+function optionPricePerNight(h, opt){
+  if (!opt) return 0;
+  const periodNights = Math.max(1, Number(h?.nights || 0));
+  return Number(opt.price || 0) / periodNights;
+}
+function optionTotal(h, opt){
+  if (!opt) return 0;
+  const nights = Math.max(0, Number(opt.nightsSelected || 0));
+  return optionPricePerNight(h, opt) * nights;
+}
+function selectedNightsTotal(h){
+  return (h?.options || []).reduce((acc, o) => acc + Math.max(0, Number(o.nightsSelected || 0)), 0);
+}
 function hotelCost(h){
   if (h.status === 'cancelled') return 0;
+  const total = (h.options || []).reduce((acc, o) => acc + optionTotal(h, o), 0);
+  if (total > 0) return total;
   const opt = activeHotelOption(h);
   const p = opt ? opt.price : h.price;
   return Number(p ?? 0);
+}
+function geoDistanceKm(a, b){
+  const toRad = n => n * Math.PI / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+function fmtKm(n){ return `${n.toFixed(1).replace('.', ',')} km`; }
+function hotelDistanceHtml(option){
+  const coords = HOTEL_OPTION_COORDS.get(hotelOptionKey(option));
+  if (!coords) return '';
+  const chips = BERLIN_DISTANCE_TARGETS.map(target => {
+    const km = geoDistanceKm(coords, target);
+    return `<span class="distance-chip">${esc(target.label)} <strong>${esc(fmtKm(km))}</strong></span>`;
+  }).join('');
+  return `<div class="distance-row">${chips}</div>`;
+}
+function hotelMapCityKey(h, option){
+  const hay = `${h?.city || ''} ${h?.name || ''} ${option?.name || ''}`.toLowerCase();
+  if (/pattaya|thailande|thailand|walking street/.test(hay)) return 'pattaya';
+  if (/berlin|pavoia|fusion|vabali|kater/.test(hay)) return 'berlin';
+  return '';
+}
+function hotelMapTargets(cityKey){ return HOTEL_MAP_TARGETS[cityKey] || []; }
+function hotelMapPeriodOptions(){
+  const periods = [];
+  const hasBerlin = hotels.some(h => hotelMapEntriesForHotel(h).some(e => e.cityKey === 'berlin'));
+  const hasPattaya = hotels.some(h => hotelMapEntriesForHotel(h).some(e => e.cityKey === 'pattaya'));
+  if (hasBerlin) periods.push({ value:'berlin-all', label:'Berlin - toutes périodes' });
+  if (hasPattaya) periods.push({ value:'pattaya-all', label:'Thaïlande / Pattaya' });
+  hotels.forEach(h => {
+    const entries = hotelMapEntriesForHotel(h);
+    if (!entries.length) return;
+    periods.push({ value:`hotel:${h.id}`, label:`${h.name || 'Période'} · ${hotelNights(h)} nuit(s)` });
+  });
+  return periods;
+}
+function hotelMapEntriesForHotel(h){
+  if (!h || h.status === 'cancelled') return [];
+  return (h.options || []).map(option => {
+    const coords = HOTEL_OPTION_COORDS.get(hotelOptionKey(option));
+    const cityKey = hotelMapCityKey(h, option);
+    if (!coords || !cityKey) return null;
+    return {
+      id: `${h.id}:${option.id}`,
+      groupKey: `${cityKey}|${hotelOptionKey(option)}|${coords.lat.toFixed(5)},${coords.lng.toFixed(5)}`,
+      hotel: h,
+      option,
+      coords,
+      cityKey
+    };
+  }).filter(Boolean);
+}
+function hotelMapEntries(){
+  const all = hotels.flatMap(hotelMapEntriesForHotel);
+  if (hotelMapFilter === 'berlin-all') return all.filter(e => e.cityKey === 'berlin');
+  if (hotelMapFilter === 'pattaya-all') return all.filter(e => e.cityKey === 'pattaya');
+  if (hotelMapFilter.startsWith('hotel:')) {
+    const id = hotelMapFilter.slice('hotel:'.length);
+    return all.filter(e => e.hotel.id === id);
+  }
+  return all;
+}
+function hotelMapGroups(entries){
+  const map = new Map();
+  entries.forEach(entry => {
+    if (!map.has(entry.groupKey)) {
+      map.set(entry.groupKey, {
+        key: entry.groupKey,
+        name: entry.option.name || 'Option hôtel',
+        coords: entry.coords,
+        cityKey: entry.cityKey,
+        entries: []
+      });
+    }
+    map.get(entry.groupKey).entries.push(entry);
+  });
+  return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+}
+function ensureHotelMap(){
+  const mapEl = document.getElementById('hotelMap');
+  const details = document.getElementById('hotelMapDetails');
+  if (!mapEl || !details) return false;
+  if (!window.L) {
+    details.innerHTML = '<div class="hotel-map-empty">Carte indisponible : Leaflet/OpenStreetMap n’a pas chargé. La liste hôtels reste utilisable.</div>';
+    return false;
+  }
+  if (!hotelMap) {
+    hotelMap = L.map(mapEl, { scrollWheelZoom:false, zoomControl:true }).setView([52.52, 13.405], 12);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      maxZoom: 19,
+      subdomains: 'abcd',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    }).addTo(hotelMap);
+    hotelMapMarkers = L.layerGroup().addTo(hotelMap);
+    hotelMapLines = L.layerGroup().addTo(hotelMap);
+  }
+  hotelMap.invalidateSize({ pan:false });
+  setTimeout(() => hotelMap.invalidateSize(), 0);
+  return true;
+}
+function hotelMapMarkerIcon(group, active){
+  const minNight = Math.min(...group.entries.map(e => optionPricePerNight(e.hotel, e.option)).filter(n => Number.isFinite(n) && n > 0));
+  const label = Number.isFinite(minNight) ? `${Math.round(minNight)}€` : 'H';
+  return L.divIcon({
+    className: '',
+    html: `<div class="map-marker hotel ${active ? 'active' : ''}"><span class="map-marker-label">${esc(label)}</span></div>`,
+    iconSize: [56, 30],
+    iconAnchor: [28, 15]
+  });
+}
+function hotelMapTargetIcon(target){
+  const label = target.type === 'spa' ? 'V' : target.label.slice(0, 1);
+  return L.divIcon({
+    className: '',
+    html: `<div class="map-marker target"><span class="map-marker-label">${esc(label)}</span></div>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15]
+  });
+}
+function renderHotelMap(){
+  const select = document.getElementById('hotelMapPeriod');
+  const details = document.getElementById('hotelMapDetails');
+  if (!select || !details) return;
+  const periodOptions = hotelMapPeriodOptions();
+  if (!periodOptions.length) {
+    select.innerHTML = '<option>Aucune option cartographiable</option>';
+    details.innerHTML = '<div class="hotel-map-empty">Ajoute des coordonnées à une option hôtel pour l’afficher ici.</div>';
+    return;
+  }
+  if (!periodOptions.some(o => o.value === hotelMapFilter)) hotelMapFilter = periodOptions[0].value;
+  select.innerHTML = periodOptions.map(o => `<option value="${esc(o.value)}" ${o.value === hotelMapFilter ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
+  select.onchange = () => { hotelMapFilter = select.value; selectedHotelMapKey = ''; hotelMapLastFitKey = ''; renderHotelMap(); };
+
+  if (!ensureHotelMap()) return;
+
+  const entries = hotelMapEntries();
+  const groups = hotelMapGroups(entries);
+  if (!groups.length) {
+    hotelMapMarkers.clearLayers();
+    hotelMapLines.clearLayers();
+    details.innerHTML = '<div class="hotel-map-empty">Aucun hôtel avec coordonnées pour cette période.</div>';
+    return;
+  }
+  if (!selectedHotelMapKey || !groups.some(g => g.key === selectedHotelMapKey)) selectedHotelMapKey = groups[0].key;
+  const selectedGroup = groups.find(g => g.key === selectedHotelMapKey) || groups[0];
+  const targets = hotelMapTargets(selectedGroup.cityKey);
+  const bounds = [];
+
+  hotelMapMarkers.clearLayers();
+  hotelMapLines.clearLayers();
+
+  targets.forEach(target => {
+    const marker = L.marker([target.lat, target.lng], { icon: hotelMapTargetIcon(target), title: target.label });
+    marker.bindTooltip(target.label, { direction:'top', offset:[0, -12] });
+    hotelMapMarkers.addLayer(marker);
+    bounds.push([target.lat, target.lng]);
+  });
+
+  groups.forEach(group => {
+    const isActive = group.key === selectedHotelMapKey;
+    const marker = L.marker([group.coords.lat, group.coords.lng], { icon: hotelMapMarkerIcon(group, isActive), title: group.name });
+    marker.on('click', () => selectHotelMapGroup(group.key));
+    marker.bindTooltip(group.name, { direction:'top', offset:[0, -12] });
+    hotelMapMarkers.addLayer(marker);
+    bounds.push([group.coords.lat, group.coords.lng]);
+  });
+
+  targets.forEach(target => {
+    const km = geoDistanceKm(selectedGroup.coords, target);
+    const line = L.polyline([[selectedGroup.coords.lat, selectedGroup.coords.lng], [target.lat, target.lng]], {
+      color: target.type === 'spa' ? '#a4ff3f' : '#64d2ff',
+      weight: target.type === 'spa' ? 3 : 2,
+      opacity: .75,
+      dashArray: target.type === 'spa' ? '' : '6 7'
+    });
+    line.bindTooltip(`${target.label} ${fmtKm(km)}`, { permanent:true, direction:'center', className:'map-distance-tooltip' });
+    hotelMapLines.addLayer(line);
+  });
+
+  const fitKey = `${hotelMapFilter}|${groups.length}|${targets.length}`;
+  if (bounds.length && fitKey !== hotelMapLastFitKey) {
+    hotelMap.fitBounds(bounds, { padding:[34, 34], maxZoom: selectedGroup.cityKey === 'pattaya' ? 15 : 13 });
+    hotelMapLastFitKey = fitKey;
+  }
+  renderHotelMapDetails(selectedGroup, targets, groups);
+}
+function selectHotelMapGroup(key){
+  selectedHotelMapKey = key;
+  renderHotelMap();
+}
+function renderHotelMapDetails(group, targets, groups){
+  const details = document.getElementById('hotelMapDetails');
+  if (!details || !group) return;
+  const minNight = Math.min(...group.entries.map(e => optionPricePerNight(e.hotel, e.option)).filter(n => Number.isFinite(n) && n > 0));
+  const priceText = Number.isFinite(minNight) ? `dès ${fmtPrice(minNight)}/nuit` : 'prix à compléter';
+  const distanceHtml = targets.map(target => {
+    const km = geoDistanceKm(group.coords, target);
+    return `<div class="map-distance-card"><div>${esc(target.label)}</div><strong>${esc(fmtKm(km))}</strong></div>`;
+  }).join('');
+  let switcherHtml = '';
+  if (Array.isArray(groups) && groups.length > 1) {
+    const idx = groups.findIndex(g => g.key === group.key);
+    const prevKey = idx > 0 ? groups[idx - 1].key : '';
+    const nextKey = idx < groups.length - 1 ? groups[idx + 1].key : '';
+    const opts = groups.map(g => `<option value="${esc(g.key)}" ${g.key === group.key ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
+    switcherHtml = `
+      <div class="hotel-map-switcher">
+        <label>Hôtel sélectionné (${idx + 1}/${groups.length})</label>
+        <select onchange="selectHotelMapGroup(this.value)">${opts}</select>
+        <div class="switcher-nav">
+          <button type="button" onclick="selectHotelMapGroup('${esc(prevKey)}')" ${prevKey ? '' : 'disabled'}>← Précédent</button>
+          <button type="button" onclick="selectHotelMapGroup('${esc(nextKey)}')" ${nextKey ? '' : 'disabled'}>Suivant →</button>
+        </div>
+      </div>`;
+  }
+  const staysHtml = group.entries.map(renderHotelMapStayOption).join('');
+  details.innerHTML = `
+    ${switcherHtml}
+    <div class="hotel-map-selected">
+      <h3>${esc(group.name)}</h3>
+      <div class="map-sub">${esc(priceText)} · ${group.entries.length} période(s) dans la liste</div>
+      <div class="map-distance-grid">${distanceHtml}</div>
+      <div class="map-stay-list">${staysHtml}</div>
+    </div>`;
+}
+function renderHotelMapStayOption(entry){
+  const h = entry.hotel;
+  const o = entry.option;
+  const periodNights = hotelNights(h);
+  const nights = Math.max(0, Number(o.nightsSelected || 0));
+  const perNight = optionPricePerNight(h, o);
+  const lineTotal = optionTotal(h, o);
+  const oid = esc(o.id);
+  const hid = esc(h.id);
+  const url = safeUrl(o.url);
+  return `
+    <div class="map-stay-option">
+      <div class="map-stay-top">
+        <div>
+          <div class="map-stay-period">${esc(h.name || 'Période')} · ${esc(h.from || '?')} → ${esc(h.to || '?')} · ${periodNights} nuit(s)</div>
+          <div class="map-sub">${esc(o.note || '')}</div>
+        </div>
+        <div class="map-stay-price">${fmtPrice(perNight)}/nuit</div>
+      </div>
+      <div class="map-stay-bottom">
+        <div class="nights-stepper" role="group" aria-label="Nuits sélectionnées pour ${esc(o.name || 'option')}">
+          <button type="button" class="step-btn" onclick="bumpOptionNights('${hid}','${oid}',-1)" aria-label="Retirer une nuit" ${nights <= 0 ? 'disabled' : ''}>−</button>
+          <input type="number" class="step-input" min="0" max="${periodNights || 999}" value="${nights}" onchange="setOptionNights('${hid}','${oid}', this.value)" aria-label="Nombre de nuits">
+          <button type="button" class="step-btn" onclick="bumpOptionNights('${hid}','${oid}',1)" aria-label="Ajouter une nuit">+</button>
+        </div>
+        <div class="price">${fmtPrice(lineTotal)} ${nights > 0 ? `· ${nights} nuit(s)` : ''}</div>
+        ${url ? `<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Ouvrir</a>` : ''}
+      </div>
+    </div>`;
 }
 function itemWeight(item){
   if (item.status === 'skip') return 0;
@@ -806,10 +1622,14 @@ function ownershipLabel(o){ return ({none:'Pas encore', yolan:'Yolan l’a pour 
 function ownershipButton(item, value, label){ return `<button type="button" class="own-btn ${(item.ownership||'none')===value?'active':''}" onclick="setOwnership('${esc(item.id)}','${value}')">${esc(label)}</button>`; }
 
 function render(){
+  sortHotelsChronologically(hotels);
+  sortEventsChronologically(events);
   save();
   renderFilters();
   renderList();
+  renderEvents();
   renderHotels();
+  renderHotelMap();
   renderSummary();
 }
 function renderFilters(){
@@ -896,14 +1716,16 @@ function renderSummary(){
   const total = state.reduce((a,i)=>a+itemCost(i),0);
   const weight = state.reduce((a,i)=>a+itemWeight(i),0);
   const hotelTotal = hotels.filter(h=>h.status !== 'cancelled').reduce((a,h)=>a+hotelCost(h),0);
+  const eventTotal = events.filter(e=>e.status !== 'skip').reduce((a,e)=>a+Number(e.price || 0),0);
+  const activeEvents = events.filter(e=>e.status !== 'skip').length;
   const nights = hotels.filter(h=>h.status !== 'cancelled').reduce((a,h)=>a+hotelNights(h),0);
   document.getElementById('totalCost').textContent = fmtPrice(total);
   document.getElementById('totalWeight').textContent = fmtKg(weight);
   document.getElementById('progress').textContent = `${active.length}/${state.length}`;
   document.getElementById('progressSub').textContent = `${buy.length} achats · ${state.filter(i=>i.status==='skip').length} retirés`;
   document.getElementById('hotelNights').textContent = String(nights);
-  document.getElementById('hotelSub').textContent = `${fmtPrice(hotelTotal)} logement · ${hotels.length} lignes`;
-  document.getElementById('totalSub').textContent = `matos seulement · + ${fmtPrice(hotelTotal)} logement`;
+  document.getElementById('hotelSub').textContent = `${fmtPrice(hotelTotal)} logement · ${hotels.length} lignes · ${activeEvents} event(s) RA`;
+  document.getElementById('totalSub').textContent = `matos seulement · + ${fmtPrice(hotelTotal)} logement · + ${fmtPrice(eventTotal)} sorties`;
 }
 
 function hotelNights(h){
@@ -918,6 +1740,59 @@ function hotelNights(h){
 }
 function hotelStatusLabel(s){ return ({idea:'Idée', shortlist:'Shortlist', booked:'Réservé', paid:'Payé', cancelled:'Annulé'})[s] || s; }
 function paymentLabel(s){ return ({unknown:'Paiement à vérifier', pay_property:'Pay at property', prepaid:'Prépayé', free_cancel:'Annulation gratuite', friend:'Chez ami / gratuit'})[s] || s; }
+function eventStatusLabel(s){ return ({maybe:'Maybe', want:'Want', priority:'Priorité', ticketed:'Ticket pris', skip:'Skip'})[s] || s; }
+function eventStatusClass(s){ return ({maybe:'', want:'rent', priority:'buy', ticketed:'ok', skip:''})[s] || ''; }
+function eventDateLabel(e){
+  const date = e.date || 'date ?';
+  return e.time ? `${date} · ${e.time}` : date;
+}
+function raTitleFromUrl(url){
+  const safe = normalizeEventUrl(url);
+  if (!safe) return '';
+  try {
+    const u = new URL(safe);
+    const parts = u.pathname.split('/').filter(Boolean);
+    const slug = parts[parts.length - 1] || '';
+    if (!slug || /^\d+$/.test(slug)) return '';
+    return slug.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  } catch(e) {
+    return '';
+  }
+}
+function renderEvents(){
+  const root = document.getElementById('eventList');
+  if (!root) return;
+  const sorted = sortEventsChronologically([...events]);
+  if (!sorted.length) {
+    root.innerHTML = '<div class="empty">Aucun event RA pour l’instant. Colle un lien RA et ajoute la date/venue quand une soirée te chauffe.</div>';
+    return;
+  }
+  root.innerHTML = sorted.map(e => {
+    const eid = esc(e.id);
+    const url = safeUrl(e.url);
+    const skipped = e.status === 'skip';
+    return `
+      <article class="event-card ${skipped ? 'skipped' : ''}" id="event-${eid}">
+        <div>
+          <div class="event-title">${esc(e.name || 'Event RA sans nom')}</div>
+          <div class="event-meta">${esc(e.venue || 'Venue à préciser')} · Berlin</div>
+          ${e.note ? `<div class="event-note">${esc(e.note)}</div>` : ''}
+        </div>
+        <div>
+          <div class="event-date">${esc(eventDateLabel(e))}</div>
+          <div class="event-meta">${url ? esc(choiceWebsite(e)) : 'lien RA à ajouter'}</div>
+        </div>
+        <div>
+          <div class="price">${fmtPrice(e.price)}</div>
+          <div style="margin-top:6px"><span class="tag ${esc(eventStatusClass(e.status))}">${esc(eventStatusLabel(e.status))}</span></div>
+        </div>
+        <div class="event-actions">
+          ${url ? `<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Ouvrir RA</a>` : ''}
+          <button class="btn small" onclick="openEvent('${eid}')">Éditer</button>
+        </div>
+      </article>`;
+  }).join('');
+}
 function renderHotels(){
   const root = document.getElementById('hotelList');
   if (!root) return;
@@ -926,16 +1801,34 @@ function renderHotels(){
     const opt = activeHotelOption(h);
     const hid = esc(h.id);
     const optUrl = opt ? safeUrl(opt.url) : '';
-    const optionsHtml = (h.options||[]).length ? h.options.map((o, idx) => {
+    const periodNights = hotelNights(h);
+    const selNights = selectedNightsTotal(h);
+    const totalCost = hotelCost(h);
+    const summaryState = selNights === 0 ? 'empty' : (selNights === periodNights ? 'ok' : (selNights > periodNights ? 'over' : 'under'));
+    const summaryIcon = ({ empty:'·', ok:'✓', under:'⚠', over:'⚠' })[summaryState];
+    const summaryHint = summaryState === 'over' ? `(+${selNights - periodNights} en trop)` : (summaryState === 'under' && selNights > 0 ? `(${periodNights - selNights} restantes)` : '');
+    const optionsHtml = (h.options||[]).length ? h.options.map((o) => {
       const ourl = safeUrl(o.url);
+      const distanceHtml = hotelDistanceHtml(o);
+      const oid = esc(o.id);
+      const nights = Math.max(0, Number(o.nightsSelected || 0));
+      const perNight = optionPricePerNight(h, o);
+      const lineTotal = optionTotal(h, o);
+      const priceLineHtml = nights > 0
+        ? `<div class="price">${fmtPrice(lineTotal)}</div><div class="choice-pernight">${fmtPrice(perNight)}/nuit × ${nights}</div>`
+        : `<div class="price muted">${fmtPrice(o.price)}</div><div class="choice-pernight">~${fmtPrice(perNight)}/nuit</div>`;
       return `
-      <div class="choice ${idx === (h.selected||0) ? 'active' : ''}">
-        <input type="radio" name="option-${hid}" ${idx === (h.selected||0) ? 'checked' : ''} onchange="selectHotelOption('${hid}', ${idx})" aria-label="${esc(o.name || 'option')}">
-        <div><div class="choice-title">${esc(o.name || 'Option hôtel')}</div><div class="choice-note">${esc(o.note || '')}</div></div>
+      <div class="choice ${nights > 0 ? 'active' : ''}">
+        <div class="nights-stepper" role="group" aria-label="Nuits sélectionnées pour ${esc(o.name || 'option')}">
+          <button type="button" class="step-btn" onclick="event.stopPropagation(); bumpOptionNights('${hid}','${oid}',-1)" aria-label="Retirer une nuit" ${nights <= 0 ? 'disabled' : ''}>−</button>
+          <input type="number" class="step-input" min="0" max="${periodNights || 999}" value="${nights}" onchange="setOptionNights('${hid}','${oid}', this.value)" onclick="event.stopPropagation()" aria-label="Nombre de nuits">
+          <button type="button" class="step-btn" onclick="event.stopPropagation(); bumpOptionNights('${hid}','${oid}',1)" aria-label="Ajouter une nuit">+</button>
+        </div>
+        <div><div class="choice-title">${esc(o.name || 'Option hôtel')}</div><div class="choice-note">${esc(o.note || '')}</div>${distanceHtml}</div>
         <div><div>${esc(choiceWebsite(o))}</div>${ourl ? `<a href="${esc(ourl)}" target="_blank" rel="noopener noreferrer">ouvrir lien</a>` : ''}</div>
-        <div class="price">${fmtPrice(o.price)}</div>
+        <div class="price-block">${priceLineHtml}</div>
         <div><span class="tag">${esc(o.status || 'option')}</span></div>
-        <div class="choice-actions"><button class="btn small" onclick="event.stopPropagation(); openHotelOption('${hid}','${esc(o.id)}')">Éditer</button></div>
+        <div class="choice-actions"><button class="btn small" onclick="event.stopPropagation(); openHotelOption('${hid}','${oid}')">Éditer</button></div>
       </div>`;
     }).join('') : '<div class="empty">Aucune option hôtel. Ajoute Option 1 / Option 2 avec les liens chambre.</div>';
     return `
@@ -949,11 +1842,11 @@ function renderHotels(){
         </div>
         <div>
           <div class="hotel-dates">${esc(h.from || 'check-in ?')} → ${esc(h.to || 'check-out ?')}</div>
-          <div class="hotel-meta">${hotelNights(h)} nuit(s)</div>
+          <div class="hotel-meta">${periodNights} nuit(s)</div>
         </div>
         <div>
-          <div class="price">${fmtPrice(hotelCost(h))}</div>
-          <div class="hotel-meta">${opt ? esc(choiceWebsite(opt)) : 'aucune option choisie'}</div>
+          <div class="price">${fmtPrice(totalCost)}</div>
+          <div class="selection-summary state-${summaryState}">${summaryIcon} ${selNights}/${periodNights} nuits ${summaryHint}</div>
         </div>
         <div class="hotel-actions">
           ${optUrl ? `<a class="btn small" onclick="event.stopPropagation()" href="${esc(optUrl)}" target="_blank" rel="noopener noreferrer">Ouvrir choix</a>` : ''}
@@ -966,6 +1859,7 @@ function renderHotels(){
           <button class="btn small" onclick="openHotelOption('${hid}')">+ Option hôtel</button>
           ${optUrl ? `<a class="btn small" href="${esc(optUrl)}" target="_blank" rel="noopener noreferrer">Réserver le choix sélectionné</a>` : ''}
         </div>
+        <div class="stay-builder-hint">Indique le nombre de nuits par option pour composer ton séjour. Plusieurs hôtels possibles dans la même période.</div>
         <div class="choices">${optionsHtml}</div>
       </div>
     </article>`;
@@ -980,6 +1874,26 @@ function setOwnership(id, val){ const i = state.find(x=>x.id===id); if(i){ i.own
 function setNote(id, val){ const i = state.find(x=>x.id===id); if(i){ i.note = val; save(); } }
 function selectChoice(id, idx){ const i = state.find(x=>x.id===id); if(i){ i.selected = idx; render(); setTimeout(()=>document.getElementById('item-'+id)?.classList.add('open'),0); } }
 function selectHotelOption(id, idx){ const h = hotels.find(x=>x.id===id); if(h){ h.selected = idx; render(); setTimeout(()=>document.getElementById('hotel-'+id)?.classList.add('open'),0); } }
+function setOptionNights(hotelId, optId, value){
+  const h = hotels.find(x=>x.id===hotelId);
+  if (!h) return;
+  const o = (h.options||[]).find(x=>x.id===optId);
+  if (!o) return;
+  let n = Number(String(value).replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0) n = 0;
+  o.nightsSelected = Math.floor(n);
+  save();
+  render();
+  setTimeout(()=>document.getElementById('hotel-'+hotelId)?.classList.add('open'),0);
+}
+function bumpOptionNights(hotelId, optId, delta){
+  const h = hotels.find(x=>x.id===hotelId);
+  if (!h) return;
+  const o = (h.options||[]).find(x=>x.id===optId);
+  if (!o) return;
+  const next = Math.max(0, Math.floor(Number(o.nightsSelected || 0)) + delta);
+  setOptionNights(hotelId, optId, next);
+}
 function openItem(id){
   editingItemId = id || null;
   const item = state.find(x=>x.id===id) || {name:'',category:'À classer',desc:'',status:'buy',audience:'yolan',ownership:'none',weight:0,note:''};
@@ -1005,6 +1919,15 @@ function openHotel(id){
   hStatus.value = h.status || 'idea'; hPrice.value = h.price || 0; hPayment.value = h.payment || 'unknown'; hSite.value = h.site || ''; hUrl.value = h.url || ''; hNote.value = h.note || '';
   deleteHotelBtn.classList.toggle('hidden', !id);
   openModal('hotelModal');
+}
+function openEvent(id){
+  editingEventId = id || null;
+  const e = events.find(x=>x.id===id) || {name:'',date:'',time:'',venue:'',status:'maybe',price:0,url:'',note:''};
+  eventModalTitle.textContent = id ? 'Éditer event RA' : 'Nouvel event RA';
+  eName.value = e.name || ''; eDate.value = e.date || ''; eTime.value = e.time || ''; eVenue.value = e.venue || '';
+  eStatus.value = e.status || 'maybe'; ePrice.value = e.price || 0; eUrl.value = e.url || ''; eNote.value = e.note || '';
+  deleteEventBtn.classList.toggle('hidden', !id);
+  openModal('eventModal');
 }
 function openHotelOption(hotelId, optionId){
   editingHotelOptionHotelId = hotelId; editingHotelOptionId = optionId || null;
@@ -1052,6 +1975,26 @@ deleteChoiceBtn.onclick = () => {
   item.selected = newIdx >= 0 ? newIdx : 0;
   closeModal('choiceModal'); render();
 };
+saveEventBtn.onclick = () => {
+  const url = normalizeEventUrl(eUrl.value);
+  const derivedName = raTitleFromUrl(url);
+  const name = eName.value.trim() || derivedName;
+  if (!name) { alert('Donne un nom à l’event, ou colle un lien RA avec un slug lisible.'); eName.focus(); return; }
+  const data = {
+    name,
+    date:eDate.value,
+    time:eTime.value,
+    venue:eVenue.value.trim(),
+    status:eStatus.value,
+    price:parseNum(ePrice.value),
+    url,
+    note:eNote.value.trim()
+  };
+  if(editingEventId){ Object.assign(events.find(x=>x.id===editingEventId), data); normalizeEvent(events.find(x=>x.id===editingEventId)); }
+  else { const e = {id:uid(), ...data}; normalizeEvent(e); events.push(e); }
+  closeModal('eventModal'); render();
+};
+deleteEventBtn.onclick = () => { if(editingEventId && confirm('Supprimer cet event RA ?')) { events = events.filter(x=>x.id!==editingEventId); closeModal('eventModal'); render(); } };
 saveHotelBtn.onclick = () => {
   const name = hName.value.trim();
   if (!name) { alert('Donne un nom au logement.'); hName.focus(); return; }
@@ -1098,11 +2041,15 @@ function setLiveUi(){
   if (typeof liveAutoSync !== 'undefined') liveAutoSync.checked = localStorage.getItem(LIVE_AUTO_KEY) !== 'off';
 }
 function setLiveStatus(msg, cls='') { const el = document.getElementById('liveStatus'); if(el){ el.className = 'sync-status ' + cls; el.textContent = msg; } }
+function normalizeLiveToken(token){ return String(token || '').trim().replace(/^Bearer\s+/i, '').trim(); }
+function requireLiveDestination(config){
+  if(!config.endpoint || !config.trip) throw new Error('Endpoint et Trip ID requis');
+}
 function normalizeLiveConfig(parsed){
   if(!parsed || typeof parsed !== 'object') throw new Error('Lien live invalide');
   const endpoint = String(parsed.endpoint || '').trim().replace(/\/+$/,'');
   const trip = String(parsed.trip || '').trim();
-  const token = String(parsed.token || '').trim();
+  const token = normalizeLiveToken(parsed.token);
   if(!endpoint || !trip) throw new Error('Lien live incomplet');
   return {endpoint, trip, token};
 }
@@ -1116,40 +2063,64 @@ function persistLiveConfig(config){
 function liveConfig(){
   const endpoint = ((typeof liveEndpoint !== 'undefined' ? liveEndpoint.value : '') || localStorage.getItem(LIVE_ENDPOINT_KEY) || DEFAULT_LIVE_ENDPOINT).trim().replace(/\/+$/,'');
   const trip = ((typeof liveTripId !== 'undefined' ? liveTripId.value : '') || localStorage.getItem(LIVE_TRIP_KEY) || DEFAULT_LIVE_TRIP).trim();
-  const token = ((typeof liveToken !== 'undefined' ? liveToken.value : '') || localStorage.getItem(LIVE_TOKEN_KEY) || '').trim();
+  const tokenSource = typeof liveToken !== 'undefined' ? liveToken.value : (localStorage.getItem(LIVE_TOKEN_KEY) || '');
+  const token = normalizeLiveToken(tokenSource);
   const auto = typeof liveAutoSync !== 'undefined' ? liveAutoSync.checked : localStorage.getItem(LIVE_AUTO_KEY) !== 'off';
   localStorage.setItem(LIVE_ENDPOINT_KEY, endpoint);
   localStorage.setItem(LIVE_TRIP_KEY, trip);
   localStorage.setItem(LIVE_AUTO_KEY, auto ? 'on' : 'off');
   if(token) localStorage.setItem(LIVE_TOKEN_KEY, token);
+  else localStorage.removeItem(LIVE_TOKEN_KEY);
   return {endpoint, trip, token, auto};
 }
-function liveHeaders(token){ const h = {'Content-Type':'application/json'}; if(token) h.Authorization = `Bearer ${token}`; return h; }
+function liveHeaders(token){ const h = {'Content-Type':'application/json'}; const cleanToken = normalizeLiveToken(token); if(cleanToken) h.Authorization = `Bearer ${cleanToken}`; return h; }
 async function loadFromCloudflareConfig(config){
   const res = await fetch(`${config.endpoint}/trip/${encodeURIComponent(config.trip)}`, {headers: liveHeaders(config.token)});
   const parsed = await res.json().catch(()=>({}));
-  if(!res.ok) throw new Error(parsed.error || `HTTP ${res.status}`);
+  if(!res.ok) {
+    const err = new Error(parsed.error || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
   return normalizeImportedData(parsed);
 }
-function applyImportedData(data){
-  state = mergeMissingItems(data.items);
-  hotels = data.hotels;
+async function loadFromCloudflareOrNull(config){
+  try { return await loadFromCloudflareConfig(config); }
+  catch(e) { if(e.status === 404) return null; throw e; }
+}
+function applyImportedData(data, options={}){
+  const preserveLocal = Boolean(options.preserveLocal && HAD_LOCAL_DATA);
+  if(preserveLocal) backupLocalPlanner('cloud-load');
+  const importedItems = mergeMissingItems(data.items);
+  const importedHotels = structuredClone(data.hotels);
+  const importedEvents = structuredClone(data.events || []);
+  importedHotels.forEach(normalizeHotel);
+  importedEvents.forEach(normalizeEvent);
+  state = preserveLocal ? mergeCurrentUserItems(importedItems, state) : importedItems;
+  hotels = preserveLocal ? mergeCurrentUserHotels(importedHotels, hotels) : importedHotels;
+  events = preserveLocal ? mergeCurrentUserEvents(importedEvents, events) : importedEvents;
   hotels.forEach(normalizeHotel);
+  events.forEach(normalizeEvent);
+  mergeMissingHotelOptions(hotels);
+  mergeMissingEvents(events);
 }
 async function buildLiveLink(){
-  const {endpoint, trip, token} = liveConfig();
-  if(!endpoint || !trip) throw new Error('Endpoint et Trip ID requis');
-  const id = await encodePortable({endpoint, trip, token, schema: 1});
+  const config = liveConfig();
+  requireLiveDestination(config);
+  const payload = {endpoint: config.endpoint, trip: config.trip, schema: 1};
+  if(config.token) payload.token = config.token;
+  const id = await encodePortable(payload);
   return liveSyncUrl(id);
 }
 async function saveToCloudflare(isAuto=false){
-  const {endpoint, trip, token, auto} = liveConfig();
-  if(isAuto && !auto) return false;
+  const config = liveConfig();
+  requireLiveDestination(config);
+  if(isAuto && !config.auto) return false;
   if(isAuto) setLiveStatus(`Auto-sync Cloudflare… ${new Date().toLocaleTimeString('fr-FR')}`);
-  const res = await fetch(`${endpoint}/trip/${encodeURIComponent(trip)}`, {method:'PUT', headers: liveHeaders(token), body: JSON.stringify(plannerData())});
+  const res = await fetch(`${config.endpoint}/trip/${encodeURIComponent(config.trip)}`, {method:'PUT', headers: liveHeaders(config.token), body: JSON.stringify(plannerData())});
   const body = await res.json().catch(()=>({}));
   if(!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-  setLiveStatus(`${isAuto ? 'Auto-sync' : 'Sauvé'} Cloudflare ✓ trip ${trip} · ${body.updatedAt || ''}`, 'good');
+  setLiveStatus(`${isAuto ? 'Auto-sync' : 'Sauvé'} Cloudflare ✓ trip ${config.trip} · ${body.updatedAt || ''}`, 'good');
   return true;
 }
 function scheduleAutoSync(){
@@ -1158,26 +2129,34 @@ function scheduleAutoSync(){
   autoSyncTimer = setTimeout(() => saveToCloudflare(true).catch(e => setLiveStatus(`Auto-sync impossible : ${e.message}`, 'bad')), 1200);
 }
 async function syncCatalogWithCloudflare(){
-  const {endpoint, trip, token} = liveConfig();
-  if(!token) throw new Error('Sync token requis');
+  const config = liveConfig();
+  requireLiveDestination(config);
   setLiveStatus('Sync catalogue + Cloudflare… chargement cloud');
   suppressAutoSync = true;
-  const data = await loadFromCloudflareConfig({endpoint, trip, token});
-  applyImportedData(data);
-  render();
-  suppressAutoSync = false;
-  setLiveStatus('Sync catalogue + Cloudflare… sauvegarde migration');
+  let foundCloudData = false;
+  try {
+    const data = await loadFromCloudflareOrNull(config);
+    if(data) {
+      applyImportedData(data, {preserveLocal:true});
+      foundCloudData = true;
+    }
+    render();
+  } finally {
+    suppressAutoSync = false;
+  }
+  setLiveStatus(foundCloudData ? 'Sync catalogue + Cloudflare… sauvegarde migration' : 'Sync catalogue + Cloudflare… création sauvegarde');
   await saveToCloudflare(false);
   jsonBox.value = JSON.stringify(plannerData(), null, 2);
-  setLiveStatus(`Catalogue migré sans perdre tes statuts/sélections, puis sauvegardé Cloudflare ✓ trip ${trip}`, 'good');
+  setLiveStatus(`Catalogue ${foundCloudData ? 'migré sans perdre tes statuts/sélections' : 'initialisé'} puis sauvegardé Cloudflare ✓ trip ${config.trip}`, 'good');
 }
 
 addItemBtn.onclick = () => openItem();
+addEventBtn.onclick = () => openEvent();
 addHotelBtn.onclick = () => openHotel();
 toolsBtn.onclick = () => { jsonBox.value = JSON.stringify(plannerData(), null, 2); setCloudUi(getCloudId()); setLiveUi(); if(typeof liveLink !== 'undefined') liveLink.value = ''; openModal('toolsModal'); };
 copyJsonBtn.onclick = async () => { jsonBox.value = JSON.stringify(plannerData(), null, 2); await copyToClipboard(jsonBox.value); };
 downloadJsonBtn.onclick = () => { const blob = new Blob([JSON.stringify(plannerData(),null,2)], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'festival-trip-planner.json'; a.click(); URL.revokeObjectURL(a.href); };
-importJsonBtn.onclick = () => { try { const parsed = JSON.parse(jsonBox.value); const data = normalizeImportedData(parsed); state = mergeMissingItems(data.items); hotels = data.hotels; hotels.forEach(normalizeHotel); closeModal('toolsModal'); render(); } catch(e) { alert('Import impossible: ' + e.message); } };
+importJsonBtn.onclick = () => { try { const parsed = JSON.parse(jsonBox.value); const data = normalizeImportedData(parsed); applyImportedData(data); closeModal('toolsModal'); render(); } catch(e) { alert('Import impossible: ' + e.message); } };
 cloudSaveBtn.onclick = async () => {
   try {
     setCloudStatus('Création du lien portable…');
@@ -1196,8 +2175,7 @@ cloudLoadBtn.onclick = async () => {
     setCloudStatus('Chargement du lien portable…');
     const parsed = await decodePortable(id);
     const data = normalizeImportedData(parsed);
-    state = mergeMissingItems(data.items);
-    hotels = data.hotels; hotels.forEach(normalizeHotel);
+    applyImportedData(data);
     localStorage.setItem(CLOUD_ID_KEY, id);
     setCloudUi(id);
     jsonBox.value = JSON.stringify(plannerData(), null, 2);
@@ -1222,28 +2200,31 @@ liveSaveBtn.onclick = async () => {
 };
 liveLoadBtn.onclick = async () => {
   try {
-    const {endpoint, trip, token} = liveConfig();
-    if(!token) throw new Error('Sync token requis');
+    const config = liveConfig();
+    requireLiveDestination(config);
     setLiveStatus('Chargement depuis Cloudflare…');
     suppressAutoSync = true;
-    const data = await loadFromCloudflareConfig({endpoint, trip, token});
-    applyImportedData(data);
-    jsonBox.value = JSON.stringify(plannerData(), null, 2);
-    render();
-    suppressAutoSync = false;
-    setLiveStatus(`Chargé depuis Cloudflare ✓ trip ${trip} · ${data.updatedAt || ''}`, 'good');
+    try {
+      const data = await loadFromCloudflareConfig(config);
+      applyImportedData(data, {preserveLocal:true});
+      jsonBox.value = JSON.stringify(plannerData(), null, 2);
+      render();
+      setLiveStatus(`Chargé depuis Cloudflare ✓ trip ${config.trip} · ${data.updatedAt || ''}`, 'good');
+    } finally {
+      suppressAutoSync = false;
+    }
   } catch(e) { suppressAutoSync = false; setLiveStatus(`Load Cloudflare impossible : ${e.message}`, 'bad'); }
 };
 copyLiveLinkBtn.onclick = async () => {
   try {
-    setLiveStatus('Création du lien live protégé…');
+    setLiveStatus('Création du lien live Cloudflare…');
     const link = await buildLiveLink();
     if(typeof liveLink !== 'undefined') liveLink.value = link;
     const ok = await copyToClipboard(link);
     setLiveStatus(ok ? 'Lien live copié ✓ ouvre-le pour charger la synchro Cloudflare.' : 'Copie impossible — copie le lien manuellement depuis le champ.', ok ? 'good' : 'bad');
   } catch(e) { setLiveStatus(`Lien live impossible : ${e.message}`, 'bad'); }
 };
-resetBtn.onclick = () => { if(confirm('Reset vers la liste démo ?')) { state = structuredClone(defaultItems); hotels = structuredClone(defaultLodgings); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HOTEL_STORAGE_KEY); closeModal('toolsModal'); render(); } };
+resetBtn.onclick = () => { if(confirm('Reset vers la liste démo ?')) { state = structuredClone(defaultItems); hotels = structuredClone(defaultLodgings); events = structuredClone(defaultEvents); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HOTEL_STORAGE_KEY); localStorage.removeItem(EVENT_STORAGE_KEY); closeModal('toolsModal'); render(); } };
 
 document.addEventListener('keydown', e => { if(e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open')); });
 (async function initCloudSync(){
@@ -1257,13 +2238,13 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') document.quer
     const liveId = hashLive();
     let loadedLiveConfig = null;
     if(liveId) {
-      setLiveStatus('Chargement depuis lien live protégé…');
+      setLiveStatus('Chargement depuis lien live Cloudflare…');
       const config = normalizeLiveConfig(await decodePortable(liveId));
       persistLiveConfig(config);
-      const data = await loadFromCloudflareConfig(config);
-      applyImportedData(data);
+      const data = await loadFromCloudflareOrNull(config);
+      if(data) applyImportedData(data, {preserveLocal:true});
       loadedLiveConfig = config;
-      setLiveStatus(`Chargé depuis lien live protégé ✓ trip ${config.trip} · ${data.updatedAt || ''}`, 'good');
+      setLiveStatus(data ? `Chargé depuis lien live Cloudflare ✓ trip ${config.trip} · ${data.updatedAt || ''}` : `Lien live Cloudflare prêt ✓ trip ${config.trip} · création sauvegarde`, 'good');
     } else if(portableId) {
       setCloudStatus('Chargement du lien portable…');
       const parsed = await decodePortable(portableId);
@@ -1274,12 +2255,12 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') document.quer
       setCloudStatus(`Chargé depuis lien portable ✓ ${data.updatedAt ? 'Snapshot : '+data.updatedAt : ''}`, 'good');
     } else {
       const config = liveConfig();
-      if(config.token && config.endpoint && config.trip) {
+      if(config.endpoint && config.trip) {
         setLiveStatus('Chargement auto depuis Cloudflare…');
-        const data = await loadFromCloudflareConfig(config);
-        applyImportedData(data);
+        const data = await loadFromCloudflareOrNull(config);
+        if(data) applyImportedData(data, {preserveLocal:true});
         loadedLiveConfig = config;
-        setLiveStatus(`Chargé auto depuis Cloudflare ✓ trip ${config.trip} · ${data.updatedAt || ''}`, 'good');
+        setLiveStatus(data ? `Chargé auto depuis Cloudflare ✓ trip ${config.trip} · ${data.updatedAt || ''}` : `Cloudflare prêt ✓ trip ${config.trip} · création sauvegarde`, 'good');
       }
     }
     render();
@@ -1295,6 +2276,9 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') document.quer
     } else if(portableId) {
       setCloudStatus(`Chargement du lien impossible : ${e.message}`, 'bad');
       console.warn('Portable link auto-load failed', e);
+    } else {
+      setLiveStatus(`Chargement auto Cloudflare impossible : ${e.message}`, 'bad');
+      console.warn('Cloudflare auto-load failed', e);
     }
   }
   render();

@@ -19,8 +19,17 @@ function safeEqual(a, b) {
   return r === 0;
 }
 
+function flagEnabled(value) {
+  return ['1', 'true', 'yes', 'on'].includes(String(value || '').trim().toLowerCase());
+}
+
+function requiresToken(env) {
+  return flagEnabled(env.REQUIRE_SYNC_TOKEN);
+}
+
 function authorized(request, env) {
-  if (!env.SYNC_TOKEN) return true;
+  if (!requiresToken(env)) return true;
+  if (!env.SYNC_TOKEN) return false;
   const h = request.headers.get('Authorization') || '';
   return safeEqual(h, `Bearer ${env.SYNC_TOKEN}`);
 }
