@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Festival Gear Planner</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIINfQ13xKsh24LBCoVyLkkWmDBDwrZB6hI=" crossorigin="" />
+  <title>Berlin / Fusion Trip Planner</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <style>
     :root {
       --bg: #090a0d;
@@ -28,7 +28,7 @@
     }
 
     * { box-sizing: border-box; }
-    html { background: var(--bg); color: var(--text); font-family: var(--font); }
+    html { background: var(--bg); color: var(--text); font-family: var(--font); overflow-x: hidden; }
     body { margin: 0; min-height: 100vh; background:
       radial-gradient(circle at 15% -5%, rgba(164,255,63,.14), transparent 32rem),
       radial-gradient(circle at 90% 10%, rgba(100,210,255,.11), transparent 28rem),
@@ -46,8 +46,11 @@
     h1 { margin: 0 0 10px; font-size: clamp(32px, 5vw, 64px); line-height: .92; letter-spacing: -.06em; }
     .subtitle { color: var(--muted); font-size: 16px; max-width: 780px; line-height: 1.5; }
     .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-    .pill { border: 1px solid var(--border); background: #0c0e14; color: var(--muted); padding: 7px 10px; border-radius: 999px; font-size: 12px; }
+    .pill { display:inline-flex; align-items:center; justify-content:center; text-align:center; line-height:1; border: 1px solid var(--border); background: #0c0e14; color: var(--muted); padding: 7px 10px; border-radius: 999px; font-size: 12px; }
     .pill strong { color: var(--text); font-weight: 650; }
+    .nav-pill { color: var(--text); font-weight: 750; }
+    .nav-pill:hover { text-decoration: none; border-color: rgba(100,210,255,.55); background: rgba(100,210,255,.09); }
+    .nav-button { appearance:none; font:inherit; min-height:auto; cursor:pointer; }
 
     .summary-card { padding: 20px; display: grid; gap: 12px; }
     .metric { padding: 14px; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
@@ -60,13 +63,20 @@
     textarea { min-height: 120px; resize: vertical; line-height: 1.5; font-size: 16px; }
     textarea.note-textarea { min-height: 150px; font-size: 17px; line-height: 1.55; padding: 14px 16px; }
     .search:focus, select:focus, input:focus, textarea:focus { border-color: rgba(164,255,63,.65); box-shadow: 0 0 0 3px rgba(164,255,63,.09); }
-    .btn { min-height: 42px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2); color: var(--text); padding: 0 14px; cursor: pointer; font-weight: 700; white-space: nowrap; }
+    .btn { min-height: 42px; display:inline-flex; align-items:center; justify-content:center; gap:6px; text-align:center; line-height:1; vertical-align:middle; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2); color: var(--text); padding: 0 14px; cursor: pointer; font-weight: 700; white-space: nowrap; }
     .btn:hover { border-color: #465065; background: #1b2030; }
     .btn:focus-visible, .own-btn:focus-visible, .search:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .btn.primary { background: var(--accent); color: #0a0c0b; border-color: var(--accent); }
     .btn.danger { color: #ffdce3; border-color: rgba(255,94,120,.35); background: rgba(255,94,120,.08); }
     .btn.ghost { background: transparent; }
     .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
+
+    .gear-section { margin-top: 18px; scroll-margin-top: 80px; }
+    .gear-shell { border: 1px solid var(--border); background: rgba(16,18,25,.86); backdrop-filter: blur(18px); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; }
+    .gear-section .section-top { margin: 0; }
+    .gear-section.collapsed .gear-body { display: none; }
+    .gear-body { margin-top: 12px; }
+    .gear-body .toolbar { margin-bottom: 18px; }
 
     .category { margin: 22px 0 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
     .category h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
@@ -82,7 +92,7 @@
     .item-title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
     .item-desc { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
     .item-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-    .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--border); background: #0b0d12; border-radius: 999px; padding: 5px 8px; white-space: nowrap; }
+    .tag { display:inline-flex; align-items:center; justify-content:center; min-height:23px; text-align:center; line-height:1; font-size: 11px; color: var(--muted); border: 1px solid var(--border); background: #0b0d12; border-radius: 999px; padding: 5px 8px; white-space: nowrap; }
     .tag.ok { color: #dfffee; border-color: rgba(72,213,151,.35); background: rgba(72,213,151,.08); }
     .tag.buy { color: #ecffd8; border-color: rgba(164,255,63,.35); background: rgba(164,255,63,.08); }
     .tag.rent { color: #e2f6ff; border-color: rgba(100,210,255,.35); background: rgba(100,210,255,.08); }
@@ -90,7 +100,7 @@
     .tag.audience { color: #efe8ff; border-color: rgba(180,140,255,.38); background: rgba(180,140,255,.09); }
     .tag.owned { color: #dfffee; border-color: rgba(72,213,151,.42); background: rgba(72,213,151,.1); }
     .ownership-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
-    .own-btn { border:1px solid var(--border); background:#0b0d12; color:var(--muted); border-radius:999px; padding:8px 10px; font-size:12px; cursor:pointer; }
+    .own-btn { display:inline-flex; align-items:center; justify-content:center; text-align:center; line-height:1; border:1px solid var(--border); background:#0b0d12; color:var(--muted); border-radius:999px; padding:8px 10px; font-size:12px; cursor:pointer; }
     .own-btn.active { color:#10140d; background:var(--accent); border-color:rgba(164,255,63,.85); font-weight:800; }
     .price { font-family: var(--mono); color: var(--text); font-weight: 800; }
 
@@ -116,7 +126,7 @@
     .price-block { display:flex; flex-direction:column; align-items:flex-end; gap:2px; min-width: 0; }
     .price-block .price.muted { opacity: .55; }
     .choice-pernight { color: var(--muted); font-size: 11px; font-family: var(--mono); white-space: nowrap; }
-    .selection-summary { font-size: 13px; font-family: var(--mono); margin-top: 4px; padding: 3px 8px; border-radius: 999px; display:inline-block; }
+    .selection-summary { font-size: 13px; font-family: var(--mono); margin-top: 4px; padding: 3px 8px; border-radius: 999px; display:inline-flex; align-items:center; justify-content:center; text-align:center; line-height:1.1; }
     .selection-summary.state-empty { color: var(--muted); background: rgba(120,128,150,.10); border:1px solid rgba(120,128,150,.20); }
     .selection-summary.state-ok { color: #bfff8b; background: rgba(164,255,63,.10); border:1px solid rgba(164,255,63,.35); font-weight: 700; }
     .selection-summary.state-under { color: #ffd66b; background: rgba(255,200,80,.10); border:1px solid rgba(255,200,80,.35); }
@@ -135,11 +145,182 @@
     .sync-status.bad { color: #ff9aa2; }
 
     .hotel-section { margin-top: 28px; }
-    .event-section { margin-top: 28px; }
+    .event-section { margin-top: 28px; min-width:0; max-width:100%; overflow:hidden; }
+    .event-category { margin-bottom: 22px; }
+    .event-category-title { margin: 6px 0 10px; font-size:14px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-family:var(--mono); border-bottom:1px dashed rgba(80,90,110,.4); padding-bottom:6px; }
+    .now-panel { border:1px solid var(--border); background:rgba(16,18,25,.86); backdrop-filter:blur(18px); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px; margin-bottom:14px; }
+    .now-panel-live { border-color:#ff8c00; box-shadow:0 0 24px rgba(255,140,0,.25); }
+    .now-panel-title { font-size:13px; font-weight:850; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; font-family:var(--mono); }
+    .now-panel-live .now-panel-title { color:#ff8c00; }
+    .now-panel-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; }
+    .now-card { display:flex; gap:10px; align-items:center; padding:10px 12px; background:rgba(11,13,18,.6); border:1px solid var(--border); border-radius:12px; cursor:pointer; transition:background .15s, border-color .15s, transform .12s; }
+    .now-card:hover { background:rgba(20,24,32,.85); border-color:rgba(120,140,170,.45); transform:translateY(-1px); }
+    .now-card-rank { font-family:var(--mono); font-weight:900; font-size:16px; min-width:32px; height:32px; display:flex; align-items:center; justify-content:center; border-radius:8px; background:rgba(40,46,61,.7); color:var(--text); flex:none; }
+    .now-card.rank-1 .now-card-rank { background:var(--accent); color:#0b0d12; }
+    .now-card.rank-2 .now-card-rank { background:#64d2ff; color:#06121b; }
+    .now-card.rank-3 .now-card-rank { background:#ffb86b; color:#1d1006; }
+    .now-card-body { min-width:0; flex:1; }
+    .now-card-name { font-weight:800; font-size:14.5px; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .now-card-meta { color:var(--muted); font-size:11.5px; margin-top:3px; font-family:var(--mono); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .event-viewer-card { max-width:720px; }
+    .evv-head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid rgba(40,46,61,.6); }
+    .evv-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+    .tag-chip { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:700; background:color-mix(in srgb, var(--tag-color) 18%, transparent); color:var(--tag-color); border:1px solid color-mix(in srgb, var(--tag-color) 35%, transparent); }
+    .tag-icon { font-size:10px; margin-left:3px; vertical-align:middle; }
+    .evv-slot { color:var(--muted); font-family:var(--mono); font-size:12px; }
+    .evv-fields { display:grid; gap:6px; margin-bottom:14px; }
+    .event-toggle-bar { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+    .event-toggle { display:inline-flex; align-items:center; gap:6px; cursor:pointer; color:var(--muted); font-size:12px; font-family:var(--mono); user-select:none; }
+    .event-toggle input { accent-color:var(--accent); cursor:pointer; width:14px; height:14px; margin:0; flex:none; }
+    .event-filter-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+    .event-filter-group { display:inline-flex; flex-direction:column; gap:6px; }
+    .event-filter-summary { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; background:rgba(28,32,44,.7); border:1px solid var(--border); border-radius:999px; cursor:pointer; font-size:12px; color:var(--text); user-select:none; }
+    .event-filter-summary:hover { background:rgba(40,46,61,.9); }
+    .event-filter-summary.active { background:rgba(164,255,63,.15); border-color:var(--accent); color:var(--accent); }
+    .event-filter-summary .count { background:rgba(0,0,0,.3); padding:1px 6px; border-radius:999px; font-family:var(--mono); font-size:10px; }
+    .event-filter-panel { display:none; position:absolute; z-index:10; background:rgba(11,13,18,.97); border:1px solid var(--border); border-radius:12px; padding:12px; box-shadow:0 12px 32px rgba(0,0,0,.5); max-width:560px; max-height:60vh; overflow:auto; backdrop-filter:blur(20px); }
+    .event-filter-panel.open { display:block; }
+    .event-filter-section { margin-bottom:10px; }
+    .event-filter-section-label { font-size:10.5px; font-weight:900; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:5px; font-family:var(--mono); }
+    .event-filter-pills { display:flex; flex-wrap:wrap; gap:5px; }
+    .event-filter-pill { padding:4px 10px; border-radius:999px; background:rgba(28,32,44,.7); border:1px solid var(--border); color:var(--text); font-size:11.5px; cursor:pointer; user-select:none; white-space:nowrap; }
+    .event-filter-pill:hover { background:rgba(40,46,61,.9); }
+    .event-filter-pill.active { background:var(--accent); color:#0b0d12; border-color:var(--accent); font-weight:700; }
+    .event-filter-clear { font-size:11px; color:var(--muted); cursor:pointer; padding:4px 10px; text-decoration:underline; background:none; border:none; font-family:inherit; }
+    .event-filter-clear:hover { color:var(--text); }
+    .evv-row { display:grid; grid-template-columns:120px 1fr; gap:10px; padding:6px 0; border-bottom:1px solid rgba(40,46,61,.3); align-items:center; }
+    .evv-distance-val { display:flex; flex-direction:column; gap:4px; }
+    .evv-distance-val .evv-eta { font-family:var(--mono); font-size:11.5px; color:var(--muted); }
+    .evv-distance-val .evv-ref-row { font-size:11px; color:var(--muted); font-family:var(--mono); margin-top:2px; display:flex; align-items:center; gap:6px; }
+    .evv-ref-select { background:rgba(28,32,44,.7); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:3px 6px; font-size:11.5px; cursor:pointer; max-width:240px; }
+    .evv-distance-unknown { color:var(--muted); font-style:italic; font-size:12px; }
+    .evv-distance-status { color:var(--muted); font-size:12px; }
+    .evv-k { color:var(--muted); font-size:12px; font-family:var(--mono); }
+    .evv-v { font-size:13.5px; word-break:break-word; }
+    .evv-v a { color:var(--accent); }
+    .evv-note { background:rgba(11,13,18,.5); border:1px solid var(--border); border-radius:10px; padding:14px; font-size:13.5px; line-height:1.55; color:var(--text); white-space:pre-wrap; word-wrap:break-word; max-height:60vh; overflow-y:auto; }
+    .evv-note a { color:var(--accent); }
+    .evv-note.evv-empty { color:var(--muted); font-style:italic; text-align:center; }
+    .unified-timeline-wrap { border:1px solid var(--border); background:rgba(16,18,25,.86); backdrop-filter:blur(18px); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px; margin-bottom:14px; min-width:0; max-width:100%; overflow:hidden; position:relative; }
+    .unified-timeline-scroll { overflow-x:auto; overflow-y:hidden; border-radius:10px; -webkit-overflow-scrolling:touch; width:100%; max-width:100%; box-sizing:border-box; }
+    .unified-timeline { position:relative; }
+    .utl-priority-strip { background:linear-gradient(90deg, rgba(164,255,63,.10), rgba(164,255,63,.02)); border:1px solid rgba(164,255,63,.25); border-radius:10px; padding:8px 12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12.5px; flex-wrap:wrap; }
+    .utl-priority-strip .ps-label { display:flex; align-items:center; gap:8px; min-width:0; flex:1 1 auto; }
+    .utl-priority-strip .ps-star { font-size:15px; flex:none; }
+    .utl-priority-strip .ps-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+    .utl-priority-strip .ps-text .ps-when { color:var(--accent); font-family:var(--mono); margin-right:6px; }
+    .utl-priority-strip .ps-actions { display:flex; gap:6px; flex:none; }
+    .utl-priority-strip .ps-btn { background:rgba(164,255,63,.18); color:var(--accent); border:1px solid rgba(164,255,63,.4); border-radius:7px; padding:5px 10px; font-size:11.5px; font-weight:700; cursor:pointer; font-family:inherit; letter-spacing:0; }
+    .utl-priority-strip .ps-btn:hover { background:rgba(164,255,63,.3); }
+    .utl-priority-strip.all-visible { background:rgba(40,46,61,.4); border-color:var(--border); }
+    .utl-priority-strip.all-visible .ps-text { color:var(--muted); font-weight:500; }
+    .utl-priority-strip.all-visible .ps-actions { display:none; }
+    .utl-below-chip { position:fixed; right:14px; bottom:14px; background:rgba(11,13,18,.96); border:1px solid rgba(164,255,63,.45); border-radius:999px; padding:8px 14px; font-size:11.5px; box-shadow:0 6px 24px rgba(0,0,0,.55); cursor:pointer; z-index:30; display:flex; align-items:center; gap:6px; font-weight:700; color:var(--text); }
+    .utl-below-chip .bc-rank { color:var(--accent); }
+    .utl-below-chip .bc-arrow { font-family:var(--mono); opacity:.7; }
+    .utl-below-chip:hover { filter:brightness(1.15); }
+    .utl-below-chip.hidden { display:none; }
+    .utl-compact-toggle { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer; user-select:none; margin-left:10px; }
+    .utl-compact-toggle input { margin:0; }
+    .unified-timeline.compact .utl-row { min-height:48px; }
+    .unified-timeline.compact .utl-track { height:48px; }
+    .unified-timeline.compact .utl-bar { height:38px !important; top:5px !important; padding:3px 7px !important; }
+    .unified-timeline.compact .utl-bar-name { -webkit-line-clamp:1 !important; font-size:11.5px !important; padding-right:14px; }
+    .unified-timeline.compact .utl-bar-meta { font-size:9.5px !important; -webkit-line-clamp:1; }
+    .unified-timeline.compact .utl-venue-label { font-size:11.5px !important; }
+    .unified-timeline.compact .utl-venue-label-meta { font-size:9px !important; }
+    .utl-header-row, .utl-hours-row, .utl-festivals-row { display:flex; align-items:stretch; }
+    .utl-label-spacer { width:var(--label-w, 180px); flex:none; position:sticky; left:0; z-index:4; background:rgba(11,13,18,.96); border-right:1px solid rgba(40,46,61,.7); padding:0 10px; display:flex; align-items:center; font-size:11px; color:var(--muted); font-family:var(--mono); text-transform:uppercase; letter-spacing:.05em; }
+    .utl-festivals { position:relative; height:30px; width:var(--track-w); }
+    .utl-festival { position:absolute; top:3px; bottom:3px; display:flex; align-items:center; justify-content:center; padding:0 10px; border-radius:7px; font-weight:900; font-size:11.5px; letter-spacing:.14em; color:#0b0d12; text-transform:uppercase; white-space:nowrap; overflow:hidden; pointer-events:none; }
+    .utl-festival.f-fusion { background:linear-gradient(90deg, #ff5a8a, #ff8c2a 60%, #ffb86b); box-shadow:0 0 0 1px rgba(255,90,138,.55) inset, 0 4px 16px rgba(255,90,138,.3); }
+    .utl-festival.f-pavoia { background:linear-gradient(90deg, #a4ff3f, #64d2ff); box-shadow:0 0 0 1px rgba(164,255,63,.55) inset, 0 4px 16px rgba(164,255,63,.25); }
+    .utl-festival.f-jaw { background:linear-gradient(90deg, #b388ff, #ff6ad5); box-shadow:0 0 0 1px rgba(179,136,255,.6) inset, 0 4px 16px rgba(179,136,255,.25); color:#fff; }
+    .utl-festival.f-zero { background:linear-gradient(90deg, #1a1a1a, #3b1d5a); color:#ffce5a; box-shadow:0 0 0 1px rgba(255,206,90,.5) inset; }
+    .utl-days { position:relative; height:26px; width:var(--track-w); border-bottom:1px solid rgba(255,255,255,.12); }
+    .utl-day { position:absolute; top:0; bottom:0; display:flex; align-items:center; padding:0 8px; border-right:1px solid rgba(255,255,255,.08); color:var(--text); font-size:12px; font-weight:700; }
+    .utl-day.weekend { background:rgba(164,255,63,.05); }
+    .utl-day span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .utl-hours { position:relative; height:18px; width:var(--track-w); border-bottom:1px dashed rgba(255,255,255,.08); }
+    .utl-hour { position:absolute; top:0; bottom:0; transform:translateX(-50%); color:var(--muted); font-family:var(--mono); font-size:10px; line-height:1; display:flex; align-items:flex-end; }
+    .utl-hour::before { content:''; position:absolute; bottom:0; left:50%; width:1px; height:5px; background:rgba(255,255,255,.15); transform:translateX(-50%); }
+    .utl-hour.midnight::before { background:rgba(255,255,255,.35); height:10px; }
+    .utl-hour span { padding:0 2px; }
+    .utl-rows { position:relative; }
+    .utl-row { display:flex; align-items:stretch; min-height:58px; border-bottom:1px solid rgba(40,46,61,.4); }
+    .utl-row.odd { background:rgba(255,255,255,.015); }
+    .utl-venue-label { width:var(--label-w, 180px); flex:none; position:sticky; left:0; z-index:3; background:rgba(11,13,18,.94); border-right:1px solid rgba(40,46,61,.7); padding:8px 10px; font-weight:800; font-size:12.5px; letter-spacing:-.01em; overflow:hidden; display:flex; flex-direction:column; justify-content:center; gap:3px; }
+    .utl-venue-label-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .utl-venue-label.has-priority { border-left:3px solid var(--accent); padding-left:7px; }
+    .utl-venue-label-meta { font-size:10px; color:var(--muted); line-height:1.2; display:flex; gap:5px; flex-wrap:wrap; align-items:center; font-weight:600; letter-spacing:0; }
+    .utl-rank-chip { background:var(--accent); color:#0b0d12; font-weight:900; padding:1px 5px; border-radius:999px; font-size:9.5px; letter-spacing:0; line-height:1.3; }
+    .utl-meta-sep { opacity:.45; }
+    .utl-meta-next { color:var(--text); opacity:.78; }
+    .utl-offscreen-pills { display:flex; gap:4px; margin-top:1px; flex-wrap:wrap; }
+    .utl-offscreen-pill { font-family:var(--mono); font-size:9.5px; padding:1px 5px; border-radius:6px; cursor:pointer; background:rgba(80,90,110,.4); color:#cdd2dd; border:0; line-height:1.3; }
+    .utl-offscreen-pill:hover { filter:brightness(1.2); }
+    .utl-offscreen-pill.rank-1 { background:rgba(164,255,63,.22); color:var(--accent); }
+    .utl-offscreen-pill.rank-2 { background:rgba(100,210,255,.22); color:#64d2ff; }
+    .utl-offscreen-pill.rank-3 { background:rgba(255,184,107,.22); color:#ffb86b; }
+    .utl-offscreen-pill.hidden { display:none; }
+    .utl-track { position:relative; width:var(--track-w); height:58px; }
+    .utl-bar { position:absolute; top:5px; height:48px; border-radius:8px; display:flex; flex-direction:column; justify-content:center; gap:2px; padding:4px 8px 4px 8px; cursor:pointer; overflow:hidden; background:rgba(80,90,110,.6); border:1px solid rgba(255,255,255,.12); transition:transform .12s, box-shadow .12s, filter .12s; box-sizing:border-box; }
+    .utl-bar:hover { transform:translateY(-1px); filter:brightness(1.08); box-shadow:0 6px 18px rgba(0,0,0,.4); z-index:3; }
+    .utl-bar:focus { outline:2px solid #fff; outline-offset:2px; z-index:3; }
+    .utl-bar.rank-1 { background:linear-gradient(135deg, var(--accent), rgba(164,255,63,.7)); color:#0b0d12; }
+    .utl-bar.rank-2 { background:linear-gradient(135deg, #64d2ff, rgba(100,210,255,.7)); color:#06121b; }
+    .utl-bar.rank-3 { background:linear-gradient(135deg, #ffb86b, rgba(255,184,107,.7)); color:#1d1006; }
+    .utl-bar.rank-other { background:linear-gradient(135deg, rgba(140,150,170,.8), rgba(140,150,170,.5)); color:#fff; }
+    .utl-bar.skipped { opacity:.4; filter:grayscale(.5); }
+    .utl-bar.placeholder { border-style:dashed; opacity:.7; }
+    .utl-bar-rank { position:absolute; top:3px; right:5px; font-family:var(--mono); font-weight:900; font-size:9.5px; line-height:1; opacity:.7; background:rgba(0,0,0,.18); border-radius:3px; padding:1px 4px; pointer-events:none; }
+    .utl-bar-name { font-weight:800; font-size:12.5px; line-height:1.2; letter-spacing:-.01em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; padding-right:18px; }
+    .utl-bar-meta { font-family:var(--mono); font-size:9.5px; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.78; }
+    .utl-now { position:absolute; top:0; bottom:0; width:2px; background:#ff8c00; box-shadow:0 0 14px rgba(255,140,0,.7); pointer-events:none; z-index:6; }
+    .utl-now .now-label { position:absolute; top:-2px; left:50%; transform:translateX(-50%); background:#ff8c00; color:#0b0d12; font-family:var(--mono); font-weight:900; font-size:10px; padding:2px 6px; border-radius:4px; letter-spacing:.05em; white-space:nowrap; }
+    .utl-hint { color:var(--muted); font-size:11px; margin-top:8px; font-family:var(--mono); }
+    .event-slot { border:1px solid var(--border); background:rgba(16,18,25,.86); backdrop-filter:blur(18px); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px; margin-bottom:14px; }
+    .event-slot-head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid rgba(40,46,61,.6); }
+    .event-slot-title { font-size:19px; font-weight:850; letter-spacing:-.02em; }
+    .event-slot-sub { color:var(--muted); font-size:12px; margin-top:4px; font-family:var(--mono); }
+    .timetable { position:relative; --label-w:280px; }
+    .timetable-header { display:grid; grid-template-columns:var(--label-w) 1fr; gap:0; align-items:end; margin-bottom:6px; }
+    .timetable-ruler { position:relative; height:22px; border-bottom:1px dashed rgba(255,255,255,.08); }
+    .timetable-ruler .hour-mark { position:absolute; bottom:0; transform:translateX(-50%); color:var(--muted); font-family:var(--mono); font-size:11px; line-height:1; }
+    .timetable-ruler .hour-mark::before { content:''; position:absolute; bottom:-1px; left:50%; width:1px; height:6px; background:rgba(255,255,255,.18); transform:translateX(-50%); }
+    .timetable-body { position:relative; display:flex; flex-direction:column; gap:6px; }
+    .timetable-row { display:grid; grid-template-columns:var(--label-w) 1fr; gap:0; align-items:center; background:rgba(11,13,18,.55); border:1px solid var(--border); border-radius:10px; padding:8px 10px; cursor:pointer; transition:background .15s, border-color .15s; }
+    .timetable-row:hover { background:rgba(20,24,32,.85); border-color:rgba(120,140,170,.45); }
+    .timetable-row:focus { outline:2px solid var(--accent); outline-offset:2px; }
+    .timetable-row.skipped { opacity:.42; }
+    .timetable-row.skipped .tt-name { text-decoration:line-through; color:var(--muted); }
+    .timetable-row.placeholder { border-style:dashed; opacity:.78; }
+    .timetable-label-col { padding-right:12px; min-width:0; }
+    .tt-label-head { display:flex; align-items:center; gap:8px; margin-bottom:3px; min-width:0; }
+    .rank-badge { font-family:var(--mono); font-size:11px; font-weight:900; padding:3px 8px; border-radius:999px; background:rgba(40,46,61,.7); color:var(--text); white-space:nowrap; flex:none; }
+    .rank-badge.rank-1 { background:var(--accent); color:#0b0d12; }
+    .rank-badge.rank-2 { background:#64d2ff; color:#06121b; }
+    .rank-badge.rank-3 { background:#ffb86b; color:#1d1006; }
+    .rank-badge.rank-other { background:rgba(80,90,110,.6); }
+    .tt-name { font-weight:800; font-size:14px; letter-spacing:-.005em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+    .tt-meta { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:11.5px; color:var(--muted); }
+    .tt-meta .tt-time { font-family:var(--mono); color:var(--text); }
+    .tt-meta .tt-price { font-family:var(--mono); font-weight:800; color:var(--text); }
+    .tt-note { color:var(--muted); font-size:11.5px; line-height:1.35; margin-top:4px; max-height:42px; overflow:hidden; }
+    .timetable-track { position:relative; height:32px; background:rgba(255,255,255,.03); border-radius:8px; overflow:hidden; }
+    .timetable-bar { position:absolute; top:0; bottom:0; border-radius:8px; display:flex; align-items:center; padding:0 8px; min-width:48px; background:rgba(80,90,110,.6); }
+    .timetable-bar.rank-1 { background:linear-gradient(90deg, var(--accent), rgba(164,255,63,.55)); }
+    .timetable-bar.rank-2 { background:linear-gradient(90deg, #64d2ff, rgba(100,210,255,.45)); }
+    .timetable-bar.rank-3 { background:linear-gradient(90deg, #ffb86b, rgba(255,184,107,.4)); }
+    .timetable-bar.rank-other { background:linear-gradient(90deg, rgba(140,150,170,.7), rgba(140,150,170,.35)); }
+    .timetable-bar .tt-bar-label { color:#0b0d12; font-weight:800; font-family:var(--mono); font-size:11px; white-space:nowrap; pointer-events:none; }
+    .timetable-bar.rank-other .tt-bar-label { color:#fff; }
+    .timetable-now-line { position:absolute; top:-4px; bottom:-4px; width:2px; background:#ff8c00; box-shadow:0 0 12px rgba(255,140,0,.6); pointer-events:none; z-index:5; left:calc(var(--label-w) + ((100% - var(--label-w)) * var(--now-pct, 0) / 100)); }
+    .timetable-now-line .now-label { position:absolute; top:-18px; left:50%; transform:translateX(-50%); background:#ff8c00; color:#0b0d12; font-family:var(--mono); font-weight:900; font-size:10px; padding:2px 6px; border-radius:4px; letter-spacing:.05em; white-space:nowrap; }
     .section-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin: 28px 0 12px; }
     .section-top h2 { margin:0; font-size:22px; letter-spacing:-.03em; }
     .section-sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
-    .event-list { display:grid; gap:12px; }
+    .event-list { display:grid; gap:12px; min-width:0; max-width:100%; }
     .event-card { border:1px solid var(--border); background:rgba(16,18,25,.86); backdrop-filter:blur(18px); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px; display:grid; grid-template-columns:1.2fr .7fr .45fr auto; gap:12px; align-items:center; }
     .event-card.skipped { opacity:.54; }
     .event-card.skipped .event-title { text-decoration:line-through; color:var(--muted); }
@@ -151,20 +332,31 @@
     .hotel-map-card { overflow:hidden; margin-bottom: 14px; }
     .hotel-map-head { padding: 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom: 1px solid rgba(40,46,61,.75); }
     .hotel-map-title { font-size: 17px; font-weight: 850; letter-spacing:-.01em; }
-    .hotel-map-controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
-    .hotel-map-controls select { min-width: 260px; }
-    .hotel-map-layout { display:grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0; min-height: 380px; }
-    #hotelMap { min-height: 380px; height: 380px; background:#0b0d12; z-index: 0; }
+    .hotel-map-controls { display:grid; grid-template-columns:minmax(220px, .9fr) minmax(260px, 1.1fr); gap:8px; align-items:center; min-width:min(620px, 100%); }
+    .hotel-map-layout { display:grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 0; min-height: 460px; }
+    #hotelMap { min-height: 460px; height: 460px; width:100%; background:#0b0d12; z-index: 0; position:relative; overflow:hidden; isolation:isolate; }
+    #hotelMap .leaflet-pane,
+    #hotelMap .leaflet-tile,
+    #hotelMap .leaflet-marker-icon,
+    #hotelMap .leaflet-marker-shadow,
+    #hotelMap .leaflet-tile-container,
+    #hotelMap .leaflet-pane > svg,
+    #hotelMap .leaflet-pane > canvas,
+    #hotelMap .leaflet-zoom-box,
+    #hotelMap .leaflet-image-layer,
+    #hotelMap .leaflet-layer { position:absolute; left:0; top:0; }
+    #hotelMap .leaflet-container { overflow:hidden; }
+    #hotelMap .leaflet-tile { user-select:none; -webkit-user-drag:none; max-width:none !important; }
+    #hotelMap .leaflet-marker-icon,
+    #hotelMap .leaflet-marker-shadow { display:block; }
+    #hotelMap .leaflet-tile-pane { z-index:200; }
+    #hotelMap .leaflet-overlay-pane { z-index:400; }
+    #hotelMap .leaflet-marker-pane { z-index:600; }
+    #hotelMap .leaflet-tooltip-pane { z-index:650; }
+    #hotelMap .leaflet-popup-pane { z-index:700; }
     .leaflet-container { font-family: var(--font); background:#0b0d12; }
     .leaflet-control-attribution { font-size: 10px; }
-    .hotel-map-panel { border-left: 1px solid rgba(40,46,61,.75); background: rgba(11,13,18,.96); padding: 14px; overflow:auto; max-height: 380px; }
-    .hotel-map-switcher { margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid rgba(40,46,61,.6); }
-    .hotel-map-switcher label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:6px; }
-    .hotel-map-switcher select { width:100%; background: rgba(28,32,44,.7); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .hotel-map-switcher .switcher-nav { display:flex; gap:6px; margin-top:6px; }
-    .hotel-map-switcher .switcher-nav button { flex:1; background: rgba(28,32,44,.7); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 5px 8px; font-size: 12px; cursor: pointer; }
-    .hotel-map-switcher .switcher-nav button:hover { background: rgba(40,46,61,.9); }
-    .hotel-map-switcher .switcher-nav button:disabled { opacity:.4; cursor:not-allowed; }
+    .hotel-map-panel { border-left: 1px solid rgba(40,46,61,.75); background: rgba(11,13,18,.96); padding: 14px; overflow:auto; max-height: 460px; }
     .hotel-map-empty { color: var(--muted); border: 1px dashed var(--border); border-radius: 14px; padding: 14px; line-height: 1.45; }
     .hotel-map-selected h3 { margin:0; font-size:18px; letter-spacing:-.02em; }
     .hotel-map-selected .map-sub { color:var(--muted); font-size:12px; margin-top:4px; line-height:1.35; }
@@ -182,6 +374,14 @@
     .map-marker.hotel { min-width:50px; height:30px; padding:0 8px; border-radius:999px; background:var(--accent); }
     .map-marker.hotel.active { background:#fff; border-color:var(--accent); box-shadow:0 0 0 4px rgba(164,255,63,.24), 0 12px 32px rgba(0,0,0,.45); }
     .map-marker.target { width:30px; height:30px; border-radius:10px; background:var(--accent-2); color:#071018; }
+    .map-event-marker { border-radius:50%; border:2px solid rgba(255,255,255,.55); box-shadow:0 4px 12px rgba(0,0,0,.4); display:grid; place-items:center; color:#0b0d12; font-family:var(--mono); font-weight:900; font-size:10px; background:rgba(140,150,170,.85); transition:width .2s, height .2s, box-shadow .2s; cursor:pointer; }
+    .map-event-marker.rank-1 { background:var(--accent); }
+    .map-event-marker.rank-2 { background:#64d2ff; }
+    .map-event-marker.rank-3 { background:#ffb86b; }
+    .map-event-marker.rank-other { background:rgba(140,150,170,.85); color:#fff; }
+    .map-event-marker.focused { box-shadow:0 0 0 4px rgba(255,140,0,.5), 0 6px 20px rgba(0,0,0,.55); border-color:#ff8c00; font-size:13px; z-index:1000; }
+    .map-club-dot { width:10px; height:10px; border-radius:50%; background:rgba(180,190,210,.7); border:1.5px solid rgba(255,255,255,.4); box-shadow:0 2px 6px rgba(0,0,0,.4); }
+    .map-event-marker span { line-height:1; }
     .map-marker-label { font-size:11px; line-height:1; }
     .map-distance-tooltip { background:#0b0d12; color:var(--text); border:1px solid rgba(100,210,255,.36); border-radius:999px; box-shadow:0 8px 24px rgba(0,0,0,.35); font-family:var(--mono); font-size:11px; padding:3px 7px; }
     .map-distance-tooltip:before { display:none; }
@@ -215,9 +415,33 @@
       .hotel-actions { justify-content:flex-start; }
       .event-card { grid-template-columns:1fr; }
       .event-actions { justify-content:flex-start; }
+      .event-slot-head { flex-direction:column; align-items:flex-start; }
+      .timetable { --label-w:0px; }
+      .timetable-header { grid-template-columns:1fr; }
+      .timetable-row { grid-template-columns:1fr; gap:8px; padding:10px; }
+      .tt-meta { font-size:11px; gap:6px; }
+      .timetable-bar .tt-bar-label { font-size:10px; }
+      .timetable-now-line { left:calc(var(--now-pct, 0) * 1%); }
+      /* Unified timeline — mobile overhaul */
+      .unified-timeline-wrap { padding:8px; border-radius:14px; }
+      .utl-label-spacer, .utl-venue-label { width:78px !important; padding:6px 7px !important; font-size:10.5px !important; }
+      .utl-venue-label { line-height:1.15; white-space:normal !important; display:-webkit-box !important; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+      .utl-row { min-height:108px; }
+      .utl-track { height:108px; }
+      .utl-bar { top:5px !important; height:98px !important; padding:6px 8px !important; gap:3px; border-radius:10px; }
+      .utl-bar-name { -webkit-line-clamp:5 !important; font-size:12.5px !important; line-height:1.22 !important; word-break:break-word; padding-right:22px; }
+      .utl-bar-meta { font-size:10.5px !important; white-space:normal !important; overflow:visible !important; }
+      .utl-bar-rank { font-size:10.5px; top:4px; right:5px; }
+      .utl-days { height:30px; }
+      .utl-day { font-size:11.5px; padding:0 6px; }
+      .utl-hours { height:16px; }
+      .utl-hour { font-size:9.5px; }
+      .utl-festivals { height:36px; }
+      .utl-festival { font-size:12.5px; letter-spacing:.16em; }
+      .utl-hint { font-size:10.5px; }
       .hotel-map-layout { grid-template-columns: 1fr; min-height: 0; }
       .hotel-map-panel { border-left:0; border-top: 1px solid rgba(40,46,61,.75); max-height:none; }
-      #hotelMap { min-height: 300px; height: 300px; }
+      #hotelMap { min-height: 360px; height: 360px; }
       .item-head { grid-template-columns: 34px 1fr; }
       .item-meta { grid-column: 2; justify-content: flex-start; }
       .item-body { padding-left: 14px; }
@@ -227,10 +451,20 @@
       .app { padding: 14px; }
       .toolbar { position: static; grid-template-columns: 1fr; }
       .hotel-map-head { align-items:stretch; flex-direction:column; }
-      .hotel-map-controls, .hotel-map-controls select { width:100%; }
-      #hotelMap { min-height: 240px; height: 240px; }
+      .hotel-map-controls { grid-template-columns:1fr; width:100%; min-width:0; }
+      .hotel-map-controls select { width:100%; }
+      #hotelMap { min-height: 320px; height: 320px; }
       .map-distance-grid { grid-template-columns: 1fr; }
       h1 { font-size: 38px; }
+      /* Unified timeline — tighter on phones */
+      .utl-label-spacer, .utl-venue-label { width:64px !important; font-size:10px !important; }
+      .utl-day { font-size:10.5px; }
+    }
+    @media (max-width: 420px) {
+      .utl-label-spacer, .utl-venue-label { width:54px !important; font-size:9.5px !important; padding:4px 5px !important; }
+      .utl-bar-name { font-size:12px !important; -webkit-line-clamp:6 !important; padding-right:18px; }
+      .utl-bar { padding:5px 6px !important; }
+      .utl-festival { font-size:11.5px; letter-spacing:.1em; padding:0 6px; }
     }
   </style>
 </head>
@@ -238,13 +472,13 @@
   <main class="app">
     <section class="hero">
       <div class="title-card">
-        <h1>Festival Gear Planner</h1>
-        <p class="subtitle">Liste vivante pour 15 jours en Pologne : nuits fraîches, journées chaudes, sommeil de jour et de nuit, eau/toilettes/douches proches du camp. Tu gardes les liens, les notes, les alternatives, et le total se calcule automatiquement.</p>
+        <h1>Berlin / Fusion Trip Planner</h1>
+        <p class="subtitle">Plan de voyage pour caler les sorties RA, comparer les hôtels sur carte, garder les nuits par période, et laisser le matos festival disponible sans qu’il prenne toute la page.</p>
         <div class="pill-row">
-          <span class="pill"><strong>Offline-first</strong> localStorage</span>
-          <span class="pill"><strong>Multi-choix</strong> par objet</span>
-          <span class="pill"><strong>Export</strong> JSON</span>
-          <span class="pill"><strong>Prix auto</strong> limité sans backend</span>
+          <a class="pill nav-pill" href="#events">Events RA</a>
+          <a class="pill nav-pill" href="#hotels">Hôtels + carte</a>
+          <a class="pill nav-pill" href="#gear">Matos</a>
+          <button class="pill nav-pill nav-button" id="toolsHeroBtn" type="button">Sync live / export</button>
         </div>
       </div>
       <aside class="summary-card">
@@ -255,24 +489,37 @@
       </aside>
     </section>
 
-    <section class="toolbar">
-      <input class="search" id="search" aria-label="Rechercher dans la liste" placeholder="Rechercher : tente, eau, Bergfreunde, Chrome..." />
-      <select id="categoryFilter" aria-label="Filtre catégorie"></select>
-      <select id="statusFilter" aria-label="Filtre statut">
-        <option value="all">Tous statuts</option>
-        <option value="buy">Achat</option>
-        <option value="rent">Location</option>
-        <option value="loan">Prêt ami</option>
-        <option value="already">Déjà OK</option>
-        <option value="skip">Retiré</option>
-      </select>
-      <button class="btn" id="addItemBtn">+ Item</button>
-      <button class="btn ghost" id="toolsBtn">Export / Import</button>
+    <section class="gear-section collapsed" id="gear">
+      <div class="gear-shell">
+        <div class="section-top">
+          <div>
+            <h2>Matos / achats</h2>
+            <div class="section-sub" id="gearSummaryLine">Résumé matos en chargement...</div>
+          </div>
+          <button class="btn" id="toggleGearBtn" type="button" aria-expanded="false" aria-controls="gearBody">Afficher matos</button>
+        </div>
+        <div class="gear-body" id="gearBody">
+          <section class="toolbar">
+            <input class="search" id="search" aria-label="Rechercher dans la liste" placeholder="Rechercher : tente, eau, Bergfreunde, Chrome..." />
+            <select id="categoryFilter" aria-label="Filtre catégorie"></select>
+            <select id="statusFilter" aria-label="Filtre statut">
+              <option value="all">Tous statuts</option>
+              <option value="buy">Achat</option>
+              <option value="rent">Location</option>
+              <option value="loan">Prêt ami</option>
+              <option value="already">Déjà OK</option>
+              <option value="skip">Retiré</option>
+            </select>
+            <button class="btn" id="addItemBtn">+ Item</button>
+            <button class="btn ghost" id="toolsBtn">Export / Import</button>
+          </section>
+
+          <section id="list"></section>
+        </div>
+      </div>
     </section>
 
-    <section id="list"></section>
-
-    <section class="event-section">
+    <section class="event-section" id="events">
       <div class="section-top">
         <div>
           <h2>Sorties Berlin / RA</h2>
@@ -283,7 +530,7 @@
       <div id="eventList" class="event-list"></div>
     </section>
 
-    <section class="hotel-section">
+    <section class="hotel-section" id="hotels">
       <div class="section-top">
         <div>
           <h2>Hôtels / nuits / logements</h2>
@@ -299,6 +546,7 @@
           </div>
           <div class="hotel-map-controls">
             <select id="hotelMapPeriod" aria-label="Période affichée sur la carte"></select>
+            <select id="hotelMapHotel" aria-label="Hôtel sélectionné sur la carte"></select>
           </div>
         </div>
         <div class="hotel-map-layout">
@@ -389,14 +637,34 @@
     </div>
   </div>
 
+  <div class="modal" id="eventViewerModal" role="dialog" aria-modal="true" aria-labelledby="evViewerTitle">
+    <div class="modal-card event-viewer-card">
+      <div class="modal-head">
+        <h3 id="evViewerTitle">Détail event</h3>
+        <button class="btn small" onclick="closeModal('eventViewerModal')">Fermer</button>
+      </div>
+      <div id="evViewerBody"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap;">
+        <button class="btn small" id="evViewerEditBtn">Éditer</button>
+        <a class="btn small" id="evViewerRaLink" target="_blank" rel="noopener noreferrer" style="display:none">Ouvrir sur RA</a>
+        <button class="btn primary" onclick="closeModal('eventViewerModal')">OK</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="eventModal" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
     <div class="modal-card">
       <div class="modal-head"><h3 id="eventModalTitle">Event RA Berlin</h3><button class="btn small" onclick="closeModal('eventModal')">Fermer</button></div>
       <div class="grid">
         <div class="field span-6"><label>Nom event</label><input id="eName" placeholder="ex: Klubnacht, label night, artist..."></div>
-        <div class="field span-3"><label>Date</label><input id="eDate" type="date"></div>
-        <div class="field span-3"><label>Heure</label><input id="eTime" type="time"></div>
-        <div class="field span-5"><label>Venue / club</label><input id="eVenue" placeholder="Berghain, RSO, Kater Blau..."></div>
+        <div class="field span-3"><label>Date début</label><input id="eDate" type="date"></div>
+        <div class="field span-3"><label>Heure début</label><input id="eTime" type="time"></div>
+        <div class="field span-3"><label>Date fin</label><input id="eEndDate" type="date"></div>
+        <div class="field span-3"><label>Heure fin</label><input id="eEndTime" type="time"></div>
+        <div class="field span-6"><label>Venue / club</label><input id="eVenue" placeholder="Berghain, RSO, Kater Blau..."></div>
+        <div class="field span-6"><label>Créneau (groupe)</label><input id="eSlotLabel" placeholder="ex: Vendredi 19 juin"></div>
+        <div class="field span-3"><label>Catégorie</label><select id="eCategory"><option value="Soirée RA">Soirée RA</option><option value="Event artistique">Event artistique</option></select></div>
+        <div class="field span-3"><label>Rang option</label><input id="eSlotRank" type="number" min="0" step="1" placeholder="1, 2, 3..."></div>
         <div class="field span-3"><label>Prix €</label><input id="ePrice" type="number" step="0.01"></div>
         <div class="field span-4"><label>Statut</label><select id="eStatus"><option value="maybe">Maybe</option><option value="want">Want</option><option value="priority">Priorité</option><option value="ticketed">Ticket pris</option><option value="skip">Skip</option></select></div>
         <div class="field span-12"><label>Lien Resident Advisor</label><input id="eUrl" placeholder="https://ra.co/events/..."></div>
@@ -456,6 +724,7 @@
 const STORAGE_KEY = 'festival-gear-planner-v1';
 const HOTEL_STORAGE_KEY = 'festival-gear-planner-hotels-v1';
 const EVENT_STORAGE_KEY = 'festival-gear-planner-events-v1';
+const LOCAL_UPDATED_AT_KEY = 'festival-gear-planner-updated-at-v1';
 const CLOUD_ID_KEY = 'festival-gear-planner-cloud-id-v1';
 const LIVE_ENDPOINT_KEY = 'festival-gear-planner-live-endpoint-v1';
 const LIVE_TRIP_KEY = 'festival-gear-planner-live-trip-v1';
@@ -465,6 +734,115 @@ const DEFAULT_LIVE_ENDPOINT = 'https://festival-gear-planner-sync.yolanmaldonado
 const DEFAULT_LIVE_TRIP = 'berlin-2026';
 const HAD_LOCAL_DATA = Boolean(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(HOTEL_STORAGE_KEY) || localStorage.getItem(EVENT_STORAGE_KEY));
 const money = new Intl.NumberFormat('fr-FR', { style:'currency', currency:'EUR', maximumFractionDigits: 2 });
+const RETIRED_EVENT_IDENTITIES = new Set(['event:2026-06-19|tbd|option 2 — à trouver']);
+const EVENT_VENUE_COORDS = new Map([
+  ['berghain | panorama bar', { lat: 52.5111, lng: 13.4436 }],
+  ['kater blau', { lat: 52.5119, lng: 13.4265 }],
+  ['kater', { lat: 52.5119, lng: 13.4265 }],
+  ['kitkatclub', { lat: 52.5093, lng: 13.4178 }],
+  ['kitkat', { lat: 52.5093, lng: 13.4178 }],
+  ['renate', { lat: 52.5048, lng: 13.4651 }],
+  ['ritter butzke', { lat: 52.5036, lng: 13.4068 }],
+  ['gart.n', { lat: 52.4858, lng: 13.5358 }],
+  ['else', { lat: 52.4934, lng: 13.4670 }],
+  ['://about blank', { lat: 52.4983, lng: 13.4716 }],
+  ['maaya', { lat: 52.5083, lng: 13.4506 }],
+  ['humboldthain club', { lat: 52.5460, lng: 13.3829 }],
+  ['der weiße hase', { lat: 52.5061, lng: 13.4514 }],
+  ['insomnia', { lat: 52.4677, lng: 13.3811 }],
+  ['kink bar & restaurant', { lat: 52.5394, lng: 13.4119 }],
+  ['liquidrom', { lat: 52.5018, lng: 13.3787 }],
+  ['oxi', { lat: 52.5121, lng: 13.5212 }],
+  ['mahalla', { lat: 52.4581, lng: 13.5274 }],
+  ['rso.berlin', { lat: 52.4598, lng: 13.5251 }],
+  ['rso', { lat: 52.4598, lng: 13.5251 }],
+  ['watergate', { lat: 52.5000, lng: 13.4456 }],
+  ['tresor', { lat: 52.5101, lng: 13.4196 }],
+  ['sisyphos', { lat: 52.4934, lng: 13.4935 }],
+  ['iksk pyramid', { lat: 52.5132, lng: 13.4218 }],
+  ['max goelitz', { lat: 52.5125, lng: 13.4001 }],
+  ['the feuerle collection', { lat: 52.4990, lng: 13.3878 }],
+  ['dark matter', { lat: 52.5247, lng: 13.4859 }],
+  ['passionskirche', { lat: 52.4878, lng: 13.4011 }],
+  ['tba - somewhere in berlin', { lat: 52.5163, lng: 13.4173 }],
+  ['heeresbäckerei', { lat: 52.5101, lng: 13.4137 }],
+  ['heeresbackerei', { lat: 52.5101, lng: 13.4137 }],
+  ['amt', { lat: 52.5275, lng: 13.4920 }],
+  ['æden', { lat: 52.5022, lng: 13.4350 }],
+  ['aeden', { lat: 52.5022, lng: 13.4350 }]
+]);
+function venueCoords(venueText){
+  if (!venueText) return null;
+  const lower = String(venueText).toLowerCase().trim();
+  if (EVENT_VENUE_COORDS.has(lower)) return EVENT_VENUE_COORDS.get(lower);
+  const stripped = lower.split(/[(\[]/)[0].trim().replace(/[—–-].*$/, '').trim();
+  if (EVENT_VENUE_COORDS.has(stripped)) return EVENT_VENUE_COORDS.get(stripped);
+  for (const [key, val] of EVENT_VENUE_COORDS) {
+    if (lower.includes(key) || stripped.includes(key)) return val;
+  }
+  return null;
+}
+let userGeoCoords = null;
+let userGeoPromise = null;
+function getUserLocation(){
+  if (userGeoCoords) return Promise.resolve(userGeoCoords);
+  if (userGeoPromise) return userGeoPromise;
+  userGeoPromise = new Promise(resolve => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      pos => { userGeoCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude }; resolve(userGeoCoords); },
+      () => resolve(null),
+      { timeout: 6000, maximumAge: 300000, enableHighAccuracy: false }
+    );
+  });
+  return userGeoPromise;
+}
+function formatHumanDuration(ms){
+  if (!Number.isFinite(ms) || ms <= 0) return 'maintenant';
+  const totalMin = Math.round(ms / 60000);
+  if (totalMin < 60) return `dans ${totalMin} min`;
+  const days = Math.floor(totalMin / (60*24));
+  const hours = Math.floor((totalMin % (60*24)) / 60);
+  const mins = totalMin % 60;
+  if (days > 0) return `dans ${days}j ${hours}h`;
+  if (mins === 0) return `dans ${hours}h`;
+  return `dans ${hours}h${String(mins).padStart(2,'0')}`;
+}
+function formatHumanDistance(km){
+  if (!Number.isFinite(km)) return '?';
+  if (km < 1) return `${Math.round(km * 1000)} m`;
+  return `${km.toFixed(km < 10 ? 1 : 0)} km`;
+}
+function estimateTransitTimes(km){
+  if (!Number.isFinite(km)) return null;
+  const walkMin = Math.round(km * 12);
+  const bikeMin = Math.round(km * 4);
+  const transitMin = Math.round(km * 4 + 8);
+  const driveMin = Math.round(km * 3 + 3);
+  return { walkMin, bikeMin, transitMin, driveMin };
+}
+const ALLOWED_TAGS = ['sex-positive','dark','happy','outdoor','free','slow','festival','rave','art'];
+const ALLOWED_GENRES = ['deep-house','tech-house','melodic-prog','hypnotic-dub','hard-tribal','indie-dance','downtempo-ambient','house','techno','global-bass','trance','electro'];
+const GENRE_MIGRATION = {
+  'melodic-techno':'melodic-prog','progressive-techno':'melodic-prog','progressive-house':'melodic-prog',
+  'hypnotic-techno':'hypnotic-dub','dub-techno':'hypnotic-dub','dub':'hypnotic-dub',
+  'hard-techno':'hard-tribal','hardgroove':'hard-tribal','tribal-techno':'hard-tribal',
+  'minimal-techno':'techno','nu-disco':'indie-dance','disco':'indie-dance','jazz':'indie-dance',
+  'organic-house':'deep-house','afro-house':'global-bass','bass':'global-bass','baile':'global-bass',
+  'garage':'global-bass','global-club':'global-bass','breakbeat':'global-bass',
+  'ambient':'downtempo-ambient','drone':'downtempo-ambient','experimental':'downtempo-ambient','downtempo':'downtempo-ambient'
+};
+const TAG_META = {
+  'sex-positive': { icon: '💋', label: 'Sex-positive', color: '#ff5d9e' },
+  'dark':         { icon: '🌑', label: 'Dark',         color: '#5a5a78' },
+  'happy':        { icon: '☀️', label: 'Happy',        color: '#ffce5a' },
+  'outdoor':      { icon: '🌳', label: 'Outdoor',      color: '#7fd16b' },
+  'free':         { icon: '🆓', label: 'Free',         color: '#64d2ff' },
+  'slow':         { icon: '🐢', label: 'Slow',         color: '#a78bff' },
+  'festival':     { icon: '🎪', label: 'Festival',     color: '#ff8c00' },
+  'rave':         { icon: '⚡', label: 'Rave',         color: '#ff4d6d' },
+  'art':          { icon: '🎨', label: 'Art',          color: '#b9f56b' }
+};
 
 const defaultItems = [
   {id: uid(), category:'Sommeil / camp', name:'Tente principale', desc:'Blackout/ventilation pour dormir correctement de jour comme de nuit.', status:'buy', note:'Choix principal : 2P XL Fresh & Black. Assez grand pour solo + affaires, apside pour isoler chaussures/sac, sans passer au volume absurde d’une grosse 3P.', weight:4.5, selected:0, choices:[
@@ -729,44 +1107,433 @@ defaultLodgings[3].options = [
 
 const defaultEvents = [
   event(
+    'Else x Mano Le Tough pres. Maeve',
+    '2026-06-13', '14:00',
+    'Else (Treptower Park)',
+    'maybe', 28,
+    'https://ra.co/events/2412602',
+    'Parfait pour découvrir le vrai Berlin authentique en day-to-night marathon 18h - LE match direct avec ton goût Part Time Killer / Innervisions. Showcase label MAEVE (Mano Le Tough + The Drifter + Baikal) : melodic/introspective/atmospheric house 118-124 BPM, narration cohérente sets longs. Lineup : Mano Le Tough (sermons 5h émotionnels), The Drifter deep méditatif, Magda M_nus rare. 28€, 21+, cashless, open air sous toit Spree, pizza all-day. Sound system Lambda Labs QX3. 217 attending.',
+    '2026-06-14', '08:00',
+    'Samedi 13 juin', 1, '', [], ['melodic-techno','deep-house','tech-house']),
+  event(
+    'Toy Tonics Jam (4 floors, 18h, open air ÆDEN)',
+    '2026-06-13', '14:00',
+    'ÆDEN (Kreuzberg, Spree)',
+    'maybe', 25,
+    'https://ra.co/events/2439727',
+    'Parfait si samedi tu veux le vrai Berlin sunny et dansant plutôt qu\'introspectif. Toy Tonics = LE label berlinois jazz/disco/indie dance / nu-disco = EXACTEMENT le Part Time Killer style que tu as nommé. Cousin direct Permanent Vacation / Razor-N-Tape / Mule Musiq. Vibe BOUNCY, jazzy, live instruments (guitares/percu/sax). 4 floors, open air sur la Spree à Kreuzberg, cap ~1000-1500. Public 30-40 chic international. 25€. Conflit Maeve : choisis mood introspectif vs fun sunny.',
+    '2026-06-14', '08:00',
+    'Samedi 13 juin', 2,
+    '', ['outdoor','happy'], ['nu-disco','indie-dance','deep-house','jazz']
+  ),
+  event(
     'Renate x Petrified Phoenix',
     '2026-06-13', '14:00',
     'Renate (Friedrichshain)',
     'maybe', 22,
     'https://ra.co/events/2430378',
-    'Day-to-night 14h → 8h dim. Open air jardin (gratuit avant 21h) + 3 floors (BLACK/GREEN/RED) en takeover Petrified Phoenix. Vibe melodic/house/hypnotic, public chill, ambiance Renate. Cashless only. Lineup: Henning Seebode, Leon Licht, Rōse (CH), Nic Lorenz, Daniel Neuland, Avocado x Dave Dinger, Martin Ka.'
-  ),
+    'Parfait comme plan B chill si Maeve sold-out ou Toy Tonics trop cher - Renate = institution Berlin underground authentique, pas touriste. Day-to-night open air jardin (gratuit avant 21h) + 3 floors takeover Petrified Phoenix. Vibe melodic/house/hypnotic, public chill, ambiance Renate iconique. Lineup : Henning Seebode, Leon Licht, Rōse, Nic Lorenz, Daniel Neuland. 22€, cashless only. Plus accessible que Else côté sélection.',
+    '2026-06-14', '08:00',
+    'Samedi 13 juin', 3, '', [], ['melodic-techno','house','hypnotic-techno']),
   event(
     'Space Motion (Open Air)',
     '2026-06-13', '18:00',
     'Ritter Butzke (Kreuzberg)',
     'maybe', 0,
     'https://ra.co/events/2420260',
-    'Open air cour Ritter Butzke, gratuit avant 19h. 18h sam → 7h dim. Melodic/progressive techno style Afterlife/Cercle. Très accessible et planant. Kreuzberg central, beaucoup plus proche Vabali que RSO. Tickets: club.ritterbutzke.com/event/130626-SpaceMotion-OpenAir'
-  ),
+    'Parfait pour un samedi gentle pré-peak : open air gratuit avant 19h, beaucoup plus proche du Vabali que RSO, donc combo spa + dance facile. Cour Ritter Butzke Kreuzberg central. Melodic/progressive techno style Afterlife/Cercle - très accessible, planant, pas hard. Bon premier vrai contact club Berlin sans pression sélection. Tickets via club.ritterbutzke.com.',
+    '2026-06-14', '07:00',
+    'Samedi 13 juin', 4, '', [], ['melodic-techno','progressive-techno']),
+  event(
+    'An einem Samstag MIT DIR im gART.n - OPEN AIR',
+    '2026-06-13', '14:00',
+    'gART.n (Karlshorst open-air)',
+    'maybe', 15,
+    'https://ra.co/events/2402337',
+    'Parfait pour découvrir le vrai Berlin alternatif - dernière fête du crew MIT DIR avant qu\'ils montent leur festival. Aprem only 14h-22h, dormir possible. Trance + techno mélodique/uplifting (PAS hard trance). Jardin gART.n Karlshorst, politique safer space explicite, queer-friendly, awareness team. Lineup TBA = pari sur le crew. 15€, 54 attending = intimiste. Combo possible : gART.n 14h-22h chill puis Else Maeve ou Renate pour la nuit.',
+    '2026-06-13', '22:00',
+    'Samedi 13 juin', 5, '', [], ['melodic-techno','trance']),
   event(
     'Lustgarten (sex-positive open air)',
     '2026-06-14', '14:00',
     '://about blank (Friedrichshain)',
     'maybe', 8,
     'https://ra.co/events/2279639',
-    'Dim après-midi 14h → 22h (calm down jusqu’à 23h). 5-10€. Sex-positive open air queer-friendly, jardin/darkroom/showers, dresscode "shoes at least", ask-first/act-according, awareness team. House + techno curated. 21+. Parfait debrief lendemain après Renate/Space Motion. COLLÉ à Else (même adresse Markgrafendamm/Treptowers) → combo possible : Lustgarten aprem puis Else night.'
-  ),
+    'Parfait pour un dimanche 14 chill-reset qui reste dans la scène SP sans drame nightclub. Open air sex-positive queer-friendly, jardin/darkroom/showers, dresscode \'shoes at least\', ask-first/act-according, awareness team. House + techno curated. 8€, 21+. COLLÉ à Else (même adresse Markgrafendamm) → combo Lustgarten aprem puis Else night possible. Debrief lendemain idéal.',
+    '2026-06-14', '22:00',
+    'Dimanche 14 juin', 1, '', [], ['house','techno']),
   event(
     'Else x Zack Fox, DJ Fuckoff x Yung Singh, Tash LC',
     '2026-06-14', '14:00',
     'Else (Treptower Park)',
     'maybe', 25,
     'https://ra.co/events/2414136',
-    'Dim 14h → 6h lun. Open air sous toit transparent (pluie OK), indoor ouvre 22h, terrasse riverside, pizza. 21+, cashless uniquement. Genres: House + Bass / global club / UK funky / bhangra / baile - PAS du techno droit. Lineup: Zack Fox, DJ Fuckoff x Yung Singh (b2b), Tash LC (NTS), Berenice, Hanaby, RONI, Justforfun live. COLLÉ à ://about blank (Lustgarten) - même adresse Markgrafendamm/Treptowers → combo Lustgarten aprem + Else night possible.'
+    'Parfait pour un dimanche 14 ouvert sur autre chose que techno droit - bass/global club/UK funky/bhangra/baile. Else day-to-night open air sous toit transparent, indoor ouvre 22h, terrasse Spree, pizza. 25€, 21+, cashless. Lineup éclectique : Zack Fox, DJ Fuckoff x Yung Singh b2b, Tash LC (NTS), Berenice, Hanaby, RONI, Justforfun live. COLLÉ à Lustgarten même adresse → combo evident.',
+    '2026-06-15', '06:00',
+    'Dimanche 14 juin', 2, '', [], ['bass','global-club','garage','baile']),
+  event(
+    'Tipping Point Open Air im gART.n',
+    '2026-06-14', '14:00',
+    'gART.n (Karlshorst open-air)',
+    'maybe', 15,
+    'https://ra.co/events/2406751',
+    'Parfait pour reset dimanche post-Else marathon : aprem only 14h-22h, pas de nuit, dormir possible avant la semaine. Crew Oewerall Festival au jardin gART.n. Deep house + disco bouncy/playful, basslines profonds - cousin esthétique Toy Tonics / Mule Musiq mais plus intime. Lineup : FLAVE, NUAH, Sahra Bass, Susi&Paula (+ Atric, Frida Darko, Urem partiellement TBA). 15€, 122 attending. Vibe Berlin authentique queer-friendly, récup-friendly.',
+    '2026-06-14', '22:00',
+    'Dimanche 14 juin', 4, '', [], ['deep-house','disco','nu-disco']),
+  event(
+    'ILLUMINA — A Live Light Experience (LIQUIDROM)',
+    '2026-06-17', '19:30',
+    'LIQUIDROM (Möckernbrücke)',
+    'maybe', 35,
+    '',
+    'Soirée spéciale LIQUIDROM (spa saltwater 36°C iconique à Möckernbrücke). DEUX artistes lumière performent à la piscine avec mouvement / rythme / LED tools - motions fluides + traces lumineuses + formes/patterns au-dessus de l\'eau. TU FLOTTES dans la piscine saltwater 36°C pendant le show. Performances LIVE 19:30 / 20:30 / 21:30 (3 sets). Presented by Looop. Pas un club night - expérience wellness/art unique. Atmosphère méditative entre les colonnes sonores. Prévoir maillot + serviette (ou prêt sur place avec supplément). Possible combo: ILLUMINA mercredi soir 19:30-22h, dîner après, repos jeudi pour préparer Berghain vendredi.',
+    '2026-06-17', '23:00',
+    'Mercredi 17 juin', 1, 'Event artistique'
   ),
+  event(
+    'Finest Friday — Berghain | Panorama Bar',
+    '2026-06-19', '22:00',
+    'Berghain | Panorama Bar',
+    'maybe', 25,
+    'https://ra.co/events/2436476',
+    'Parfait pour la première grosse nuit Berlin — haut risque, haute récompense, le passage Berghain officiel. Focus Pano Bar (pas le main floor hard techno) : Phara live, Christian AB, Fadi Mohem, Separat, Tasha — house/disco/deep tech dans tes cordes. 25€, 21+, sticker caméra, dresscode noir/sobre look initié. 🔴 Sélection très dure : à 2 max, pas en file. Plans B Kater/Humboldthain/Weiße Hase si refus.',
+    '2026-06-20', '06:00',
+    'Vendredi 19 juin', 1,
+    '', ['dark','rave','sex-positive'], ['deep-house','tech-house','disco']
+  ),
+  event(
+    'Katernacht — Sara Miller, Sascha Cawa, Electrosexual',
+    '2026-06-19', '22:00',
+    'Kater Blau (Holzmarkt/Spree)',
+    'maybe', 18,
+    'https://ra.co/events/2429214',
+    'Parfait plan B première grosse nuit si Berghain refuse, ou choix direct pour un démarrage plus accessible. 2 floors maison Kater Blau : HOPPER (Sascha Cawa + Los Cabra, Mona Moore) et ACID BOGEN (Electrosexual, Sara Miller, House Of Grace). House + Tech House, vibe jungle Berlin iconique au bord de la Spree. 18€, cashless. 🟡 Sélection moyenne — pas en groupe de 3+ mecs.',
+    '2026-06-20', '08:00',
+    'Vendredi 19 juin', 3, '', [], ['tech-house','house','indie-dance']),
+  event(
+    'TIME TO MOVE x Groove Therapy',
+    '2026-06-19', '23:00',
+    'Humboldthain Club (Wedding)',
+    'maybe', 15,
+    'https://ra.co/events/2413942',
+    'Parfait pour entrer dans le warm-up vendredi par la porte tribale — HardGroove/Speedhouse 130-140 BPM, descendant direct du Berlin hardgroove 2000s, EXACTEMENT le créneau tribal techno que tu cherches. Petit club ~200 cap sous-sol béton ancien bunker Humboldthain, nouvelle scène berlinoise pointue (DJ LP NL, Grenouillette, HAUSBRAND). 15€. 🟢 Entrée facile + à 2km Vabali = combo spa/club/récup propre.',
+    '2026-06-20', '06:00',
+    'Vendredi 19 juin', 4, '', [], ['hardgroove','hypnotic-techno','hard-techno']),
   event(
     '11 Years Der Weiße Hase (Freidreh)',
     '2026-06-19', '21:00',
     'Der Weiße Hase (RAW-Gelände)',
     'maybe', 0,
     'https://ra.co/events/2422029',
-    'Anniv 11 ans du club, marathon 4 nuits / 5 jours, 55 DJs total - cet event RA = ven 21h → sam 11h. Hard techno / acid / industrial pur Berlin underground. Petit club ~250 cap au RAW-Gelände (Warschauer Str), super local Berlin, peu de touristes. Lineup TBA = pari sur le club. Bien placé entre Pavoia et Fusion.'
+    'Parfait plan B vendredi pour le Berlin underground brut sans filtre — anniv 11 ans, marathon 4 nuits/5 jours, 55 DJs total. Hard techno/acid/industrial pur, petit club ~250 cap au RAW-Gelände, ultra local, zéro touriste. Lineup TBA = pari assumé sur la curation maison. Gratuit, 🟢 entrée facile. Le choix si tu veux du vrai dark/rave sans la roulette russe Berghain.',
+    '2026-06-20', '11:00',
+    'Vendredi 19 juin', 5, '', [], ['hard-techno','hypnotic-techno','techno']),
+  event(
+    'Else x Dekmantel Soundsystem & Friends',
+    '2026-06-20', '14:00',
+    'Else (Treptower Park)',
+    'maybe', 28,
+    'https://ra.co/events/2417958',
+    'Parfait pour le climax sam pré-Fusion en mode day-to-night éclectique. Plateau Dekmantel = deep house/techno global club, sound-system Lambda Labs, terrasse Spree sous toit transparent. Verraco (bass/breakbeat), Masalo (live deep), Bitter Babe, Gabrielle Kwarteng. Plan B post-gART.n si t\'as encore l\'énergie le soir — sinon trop chargé vu que ton priority c\'est down. l\'aprem. 28€, 21+, cashless.',
+    '2026-06-21', '08:00',
+    'Samedi 20 juin', 3, '', [], ['deep-house','techno','global-club']),
+  event(
+    'SommerSafari mit Marek Hemmann (live)',
+    '2026-06-20', '16:00',
+    'Ritter Butzke (Kreuzberg)',
+    'maybe', 22,
+    'https://ra.co/events/2226357',
+    'Parfait pour ton goût melodic minimal allemand si tu veux enchaîner après le jardin down. Marek Hemmann live = légende Freude am Tanzen, hardware émotionnel, bridge Villalobos/Innellea direct dans tes cordes. Marathon 16h-8h Ritter Butzke multi-floors, sélection accessible. 22€. Conflit avec gART.n — gART.n reste priority, ça c\'est option night si tu pousses.',
+    '2026-06-21', '08:00',
+    'Samedi 20 juin', 4, '', [], ['melodic-techno','progressive-techno','tech-house']),
+  event(
+    'KINK Eden (summer party jardin)',
+    '2026-06-20', '16:00',
+    'KINK Bar & Restaurant (Mitte)',
+    'maybe', 10,
+    'https://ra.co/events/2426698',
+    'Parfait pour le combo aprem chill jardin si tu veux étirer la vibe gART.n. Deep house mélodique au soleil, dîner+danse, dresscode inexistant. Madmotormiquel (BAR25), Britta Arnold (Acker), FENU. 10€, ambiance summer hangout. Risque conflit horaire avec down. (16h vs 14h) — soit tu skippes, soit tu finis gART.n et tu glisses ici en transition vers la nuit.',
+    '2026-06-21', '03:00',
+    'Samedi 20 juin', 2, '', [], ['deep-house','organic-house']),
+  event(
+    '10 Jahre down. im gART.n (downtempo open air)',
+    '2026-06-20', '14:00',
+    'gART.n (Karlshorst open-air)',
+    'priority', 15,
+    'https://ra.co/events/2423614',
+    '⭐ PRIORITY — c\'est THE day chill aprem qui pose le ton du peak weekend pré-Fusion. Downtempo pur 90-110 BPM (genre rare en clubs), jazzy/dub/ambient/organic — exactement ton univers slow. Open-air jardin Karlshorst, 14h-22h, label down. records 10 ans. Laska, mimikri live, Antaares live. 15€, 21 attending = intime familier. Tu finis chill à 22h, dodo, prêt pour solstice dim.',
+    '2026-06-20', '22:00',
+    'Samedi 20 juin', 1,
+    '', ['slow','outdoor','happy'], ['downtempo','ambient','organic-house']
+  ),
+  event(
+    'Unter freiem Himmel — solstice / free entry all night',
+    '2026-06-21', '16:00',
+    'Ritter Butzke (Kreuzberg)',
+    'maybe', 0,
+    'https://ra.co/events/2418056',
+    'Parfait pour le solstice — jour le plus long, énergie magique, GRATUIT toute la nuit. Melodic techno/progressive house style Afterlife/Cercle, exactement ton terrain. Hidden Empire live (Diynamic), Dirty Doering (BAR25/Kater), Niconé (Acker). Cour Ritter Butzke open air. Risque 0 financier. Concurrence Sonntags Mira (priority aprem) — Mira d\'abord, ici en option night si l\'énergie est là.',
+    '2026-06-22', '08:00',
+    'Dimanche 21 juin', 3,
+    '', ['outdoor','free','happy','rave'], ['melodic-techno','progressive-techno']
+  ),
+  event(
+    'M.Á.S X Night Service X OXI [Open Air + Indoor]',
+    '2026-06-21', '14:00',
+    'OXI (Lichtenberg)',
+    'maybe', 18,
+    'https://ra.co/events/2436370',
+    'Parfait pour solstice version queer/groovy si tu veux varier de Mira. House sexy/UK queer-friendly (cousin Toy Tonics), 2 ans M.Á.S + première collab Berlin de Night Service (London, SOLD-OUT). OXI Garden 14h-22h open air puis indoor jusqu\'à 2h. Jennifer Loveless, Bongsy (DJ Heartstring). 18€. Conflit horaire direct avec Sonntags Mira gART.n — Mira reste ton priority dim.',
+    '2026-06-22', '02:00',
+    'Dimanche 21 juin', 4, '', [], ['house','deep-house','garage']),
+  event(
+    'Electric Monday @ KitKatClub',
+    '2026-06-22', '22:00',
+    'KitKatClub (Mitte)',
+    'maybe', 14,
+    'https://ra.co/events/2440270',
+    'Parfait pour amorcer la phase pré-Fusion recovery — lundi 22 = on lève le pied mais si curieux sex-positive ça reste THE soft entry au KitKat (moins intimidant que weekend). Techno+house mainstream, Hollis P. Monroe (Chicago house). Dresscode toujours strict mais relaxed. Plus local, moins touriste. 14€. À éviter si tu veux vraiment dormir avant Fusion mercredi — c\'est ton dernier rave possible.',
+    '2026-06-23', '06:00',
+    'Lundi 22 juin', 1, '', [], ['techno','house','tech-house']),
+  event(
+    'Family Reunion / 20 Years of J.A.W (Theo Parrish, Floating Points, Palms Trax)',
+    '2026-06-26', '19:00',
+    'TBA - Somewhere in Berlin (members-only, près Jannowitzbrücke)',
+    'priority', 50,
+    'https://ra.co/events/2368969',
+    '⭐ Parfait pour LE peak weekend du voyage — 20 ans J.A.W, 3 jours secret venue Jannowitzbrücke, soundsystem Palladium. Vendredi Palms Trax folk/AOR + Marcellus Pittman. Samedi Floating Points (rare Berlin). Dimanche Theo Parrish closing 6h, Mark Ernestus dub techno. Deep house / disco / jazz / soul haut de gamme — config impossible à recréer. CASH only, 5€ membership. Pass 3 jours, entres/sors à ton rythme. THE event du trip pour tes goûts house/deep.',
+    '2026-06-29', '02:00',
+    'Festival 26-28 juin', 1,
+    '', ['festival','happy','slow','outdoor'], ['deep-house','disco','jazz']
+  ),
+  event(
+    'Else x PuMp w/ Anja Schneider, Hilit Kolet, Radio Slave, Tal Fussman',
+    '2026-06-28', '14:00',
+    'Else (Treptower Park)',
+    'maybe', 25,
+    'https://ra.co/events/2418076',
+    'Parfait pour le dimanche 28 — MAIS conflit frontal avec Theo Parrish 6h closing J.A.W (LE moment du voyage). À ne considérer QUE si J.A.W tombe à l\'eau. Sinon plateau solide pour ton goût : Anja Schneider curatrice tech house Berlin, Radio Slave (Rekids, deep émotionnel), Hilit Kolet melodic prog. Day-to-night 18h Else, terrasse Spree, Lambda Labs. 25€.',
+    '2026-06-29', '08:00',
+    'Dimanche 28 juin', 1, '', [], ['tech-house','deep-house','melodic-techno']),
+  event(
+    'Four Play @ KitKatClub (festival kinky 6 floors)',
+    '2026-07-03', '20:00',
+    'KitKatClub (Mitte)',
+    'maybe', 35,
+    'https://ra.co/events/2326241',
+    'Plan B/cross-over pendant ZERO weekend (ven 3 → lun 6 = tu veux être au Kater). Si envie de varier une nuit : festival sex-positive 6 floors, 13h marathon, Main techno + Dragon house/melodic + Sépare psytrance + Prisma disco. Dresscode EXTRÊME latex/fetish/nu, denim refusé. 2 mecs ensemble = filtrés plus dur côté flinta-majority. Téléphone vestiaire obligatoire. 35€.',
+    '2026-07-04', '09:00',
+    'Vendredi 3 juillet', 1, '', [], ['techno','house','trance']),
+  event(
+    'Master & Servant — Depeche Mode Dance & Play Party',
+    '2026-07-03', '22:00',
+    'Insomnia (Tempelhof)',
+    'maybe', 28,
+    'https://ra.co/events/2329532',
+    'Plan B chill pendant ZERO weekend si Four Play stress trop ou si tu veux une parenthèse vintage Berlin. Sélection BIEN plus douce que KitKat, public 30-50 fidèle. DM + EBM + dark wave + 80s, perf bondage minuit, BDSM Catacombs + jacuzzi. Insomnia 150 cap intimiste, dresscode chemise noire OK. NO PHONES strict. Pas du tout tes goûts musicaux mais ambiance/curiosité unique. 28€.',
+    '2026-07-04', '06:00',
+    'Vendredi 3 juillet', 2,
+    '', ['sex-positive','dark'], ['electro']
+  ),
+  event(
+    'Sanctum Of Sound Festival (51h ambient marathon)',
+    '2026-07-03', '18:00',
+    'MaHalla (Oberschöneweide)',
+    'maybe', 100,
+    'https://ra.co/events/2430710',
+    'Parfait pour parenthèse ambient/downtempo rare — match direct ton goût slow/contemplatif. 51h non-stop ven 18h → dim 23h, deep listening, tu entres/sors à volonté, dors sur place entre les sets. Bohren & Der Club Of Gore, Stephan Micus, Vakula, Deadbeat, Tako, Vera. CONFLIT total avec ZERO weekend — stratégie : pass 100€ = 2€/h, tu glisses entre tes nuits Kater pour décompresser à MaHalla. THE event ambient unique du trip.',
+    '2026-07-05', '23:00',
+    'Festival 3-5 juillet', 1,
+    '', ['festival','slow','art','dark'], ['ambient','drone','downtempo']
+  ),
+  event(
+    'ZERO @ Kater Blau (PRIVATE post-Fusion weekend)',
+    '2026-07-03', '22:00',
+    'Kater Blau (Holzmarkt/Spree)',
+    'priority', 0,
+    '',
+    '⭐ INCONTOURNABLE - "I NEED TO GO". Event PRIVÉ (pas sur RA, pas de lineup public) du crew ZERO au Kater Blau. C\'est LE weekend after-Fusion: ven 3/07 → lun 6/07 (4 jours non-stop Kater family vibes). Kater = jardin extérieur sur la Spree + indoor multi-floors, ambiance jungle Berlin iconic. Vibe authentique post-festival "we don\'t want to stop", public local triés, esprit family avec connaissances Fusion. Pas de RA = pas de touriste. Démarre ven soir et continue tout le weekend - tu rentres dormir entre quand tu veux. 0€ ici dans le planner mais entrée à la porte (~?). Conflit assumé: c\'est ICI que tu veux être ven 3 → lun 6, donc tout le reste du WE devient plan B (Four Play KitKat, Master&Servant, Sanctum ambient, Else On Board, KINK Gong Bath dim, Sonntags gART.n dim 5).',
+    '2026-07-06', '14:00',
+    'Post-Fusion 3-6 juillet', 1,
+    '', ['rave','happy','outdoor']
+  ),
+  event(
+    'Else x On Board (deep / hypnotic / dub techno)',
+    '2026-07-04', '14:00',
+    'Else (Treptower Park)',
+    'maybe', 28,
+    'https://ra.co/events/2393371',
+    'Parfait pour recovery hypnotique samedi 4 pendant ZERO weekend — école On Board Music (univers Dozzy/Voices From The Lake), BPM lent 115-125, basses dub méditatives. Match direct ton goût hypnotic/dub. Efdemin b2b GiGi FM, Luigi Tozzi, Refracted, Polygonia. Lambda Labs fait pour ça, 16h day-to-night Else. 486 attending = plein. Pour heads connaisseurs — pas euphorique, on vient écouter. Conflit avec ZERO : à arbitrer selon énergie post-Fusion. 28€.',
+    '2026-07-05', '06:00',
+    'Samedi 4 juillet', 1, '', [], ['hypnotic-techno','dub-techno','deep-house']),
+  event(
+    'Sonntags im gART.n by Mira (w/ Ata, LORENA MX)',
+    '2026-06-21', '14:00',
+    'gART.n (Karlshorst open-air)',
+    'priority', 15,
+    'https://ra.co/events/2405848',
+    '⭐ PRIORITY — solstice aprem tech house tribal, MÊME JARDIN que down. la veille (combo 2 jours d\'affilée gART.n = magique). Mira (résidente Kater Blau, tribal/tech house) + ATA (légende Playhouse/Klang Elektronik, tech house chirurgical historique) + LORENA MX. 14h-22h, dodo possible avant la semaine pré-Fusion. 15€, 54 attending intime. C\'est TON solstice à toi.',
+    '2026-06-21', '22:00',
+    'Dimanche 21 juin', 1,
+    '', ['outdoor','happy','rave'], ['tech-house','deep-house','house']
+  ),
+  event(
+    'PRNCPTL Pool Party w/ Cuddles, Hoe__mies, Miss Dreamz, Tanga',
+    '2026-06-21', '12:00',
+    'Maaya (RAW-Gelände, piscine extérieure)',
+    'maybe', 22,
+    'https://ra.co/events/2367206',
+    'Parfait pour solstice version sex-positive aquatique si tu veux tester Pornceptual sans la lourdeur night. Piscine extérieure RAW, day-to-night queer/fetish/eclectic. Dresscode strict (club kids, latex, naked welcome). Conflit horaire avec Sonntags Mira (priority) — Mira d\'abord. Plan B si Mira tombe ou si vous voulez un combo midi piscine puis basculer vers la nuit. 22€, 265 attending.',
+    '2026-06-22', '04:00',
+    'Dimanche 21 juin', 2,
+    '', ['sex-positive','outdoor','rave'], ['techno','house']
+  ),
+  event(
+    'Deep Dive — Gong Soundbath (IKSK)',
+    '2026-06-11', '20:00',
+    'IKSK Pyramid (Holzmarkt)',
+    'maybe', 25,
+    'https://www.iksk-berlin.de/soundbath',
+    'Sound bath méditation drop-in dans la pyramide IKSK au Holzmarkt (zone Spree, Mitte/Friedrichshain). Gongs, tambours, bols tibétains - résonances urbaines qui fondent avec l\'ambiance de la ville. Format mensuel un jeudi soir, ~3h. Parfait pour le SOIR D\'ARRIVÉE à Berlin (post-PAVOIA) : reset système nerveux avant les 3 semaines de fête. 25 € drop-in, pas de réservation lourde. Apporter tapis/coussin si possible (souvent fourni). Tenue confortable, allongé/assis. Vibe alternative-spirituelle Holzmarkt - pas religieux, pas guru, juste son.',
+    '2026-06-11', '23:00',
+    'Jeudi 11 juin', 1, 'Event artistique'
+  ),
+  event(
+    'Berlin Kink (kinky playparty + BDSM dungeon)',
+    '2026-06-11', '20:00',
+    'Insomnia (Tempelhof)',
+    'maybe', 25,
+    'https://ra.co/events/2440429',
+    'Parfait pour tester la scène kink Berlin en gentle entrée le soir d\'arrivée post-Pavoia, sans le drame Berghain. Insomnia Tempelhof = 150 cap intimiste, vibe vintage moins KitKat-bruyant. Dresscode kinky/elegant/fetish (chemise noire passe). Early bird 10€ avant 21h pour couples/ladies/students, sinon 25€. Lady Hosts au welcome, accueil bienveillant newbies. NO phones, awareness team. Bon thermomètre SP avant de plonger plus tard.',
+    '2026-06-12', '02:00',
+    'Jeudi 11 juin', 2,
+    '', ['sex-positive','dark'], ['techno','house']
+  ),
+  event(
+    'YOUNG LOVE (sex-pos electro house, tech/melodic techno + BDSM)',
+    '2026-06-12', '22:00',
+    'Insomnia (Tempelhof)',
+    'maybe', 28,
+    'https://ra.co/events/2329504',
+    'Parfait pour une première vraie nuit Berlin qui combine TOUS tes goûts en un : melodic techno + tech house + sex-positive + ambiance jeune mixte. Tu as nommé melodic techno comme goût stated, ils l\'ont dans le lineup. BDSM catacombs + couples\' gallery dès 22h, Love Patrol awareness. Dresscode strict kinky/black glamour/fetish - NO STREET CLOTHES. Lineup Lisa de Lune / Ben Green / Taktgeber / Ben Remus. 28€ standard, 18-25 ans FREE via RA/Joyclub.',
+    '2026-06-13', '06:00',
+    'Vendredi 12 juin', 1,
+    '', ['sex-positive','dark'], ['melodic-techno','tech-house','techno']
+  ),
+  event(
+    'Subverted. Victorian Edition (queer/aesthetic/cross-dress)',
+    '2026-06-12', '23:00',
+    'TBA - Secret Location',
+    'want', 25,
+    'https://ra.co/events/2321115',
+    'Parfait si vendredi tu veux une nuit Berlin qui sort du club-techno classique et tape dans l\'art-queer-théâtral. Series Berlin culte : esthétique victorienne sans l\'oppression, dresscode corseterie/bustles/mourning blacks/lace/frock coats - \'tools of liberation\'. Lineup pointu : Anamorph, ANFS live, Laura MRLS, GLASSBASS, Vex Noir - électronique dark expérimental. Secret location, public queer-positive. Pas un fetish-club night, vraie event thématique. 25€.',
+    '2026-06-13', '09:00',
+    'Vendredi 12 juin', 2,
+    '', ['sex-positive','dark','art'], ['experimental','techno','electro']
+  ),
+  event(
+    'Trance Baby Trance — Kinky Trance Party',
+    '2026-06-20', '22:00',
+    'Insomnia (Tempelhof)',
+    'maybe', 30,
+    'https://ra.co/events/2379580',
+    'Parfait pour le peak sam pré-Fusion si tu veux un format unique non reproduit ailleurs — première Berlin kinky × trance. Sex-positive twist sur la trance pure (UNLEASHED + Colors of the Night), playrooms + dancefloor jusqu\'à l\'aube. Insomnia Tempelhof, lineup TBA. 30€. Conflit avec ton priority gART.n down. (mais down. c\'est aprem 14h-22h, donc ici en relais night = combo possible).',
+    '2026-06-21', '06:00',
+    'Samedi 20 juin', 5,
+    '', ['sex-positive','rave'], ['trance','hard-techno']
+  ),
+  event(
+    'SX Festival & SX Expo 2026 (shopping kinky + performance)',
+    '2026-06-27', '17:00',
+    'Heeresbäckerei (Köpenicker Str, Kreuzberg)',
+    'priority', 45,
+    'https://ra.co/events/2395117',
+    'Parfait pour caser un aprem expo/shopping pendant le peak J.A.W weekend — 27-28 juin chevauche direct avec Theo Parrish/Floating Points dimanche, donc à faire SAMEDI aprem 17h max puis filer J.A.W le soir. 3 floors creator showcases + perfs live + VR adult + immersive rooms à la Heeresbäckerei (Kreuzberg, ancienne boulangerie militaire). Pour découvrir des brands fetish/kinky et acheter du gear. 45€ pass.',
+    '2026-06-28', '20:30',
+    'Festival 27-28 juin', 1,
+    '', ['sex-positive','festival','art'], ['experimental']
+  ),
+  event(
+    'LIMAX — Naked Electronic Dance Party',
+    '2026-06-27', '23:00',
+    'AMT (Lichtenberg)',
+    'maybe', 25,
+    'https://ra.co/events/2441505',
+    'Parenthèse curieuse pendant le J.A.W weekend — sam 27 nuit, mais conflit direct avec la nuit Floating Points qui est THE raison du voyage. À skipper sauf si l\'envie naked/queer underground prime sur Floating Points. 3 DJs electronic live (Rubi, Reza, ChrizzT) à AMT Lichtenberg, playroom dispo, vibe communautaire pointue (pas KitKat-touriste). 25€.',
+    '2026-06-28', '06:30',
+    'Samedi 27 juin', 1,
+    '', ['sex-positive','rave'], ['house','electro']
+  ),
+  event(
+    'Cuddles 24hours (24h cuddle queer marathon)',
+    '2026-07-04', '23:59',
+    'ÆDEN (Kreuzberg, Spree)',
+    'maybe', 25,
+    'https://ra.co/events/2340864',
+    'Douceur queer pendant ZERO weekend si tu veux varier — 24h non-stop sam 23h59 → dim 23h59, cuddle + dance + clothes-off zones, crew queer Berlin vibe Hoe__mies. ÆDEN open air Spree Kreuzberg, 4 floors. Conflit direct avec ZERO Kater (priority post-Fusion family). Bon break sex-positive doux entre 2 nuits Kater si l\'intensité descend. Lineup TBA. 25€.',
+    '2026-07-05', '23:59',
+    'Samedi 4 juillet', 2,
+    '', ['sex-positive','happy','outdoor'], ['house','indie-dance']
+  ),
+  event(
+    'James Turrell — sensing fields (max goelitz)',
+    '2026-06-12', '15:00',
+    'max goelitz (Charlottenstraße 24, Mitte)',
+    'maybe', 0,
+    'https://www.maxgoelitz.com/en/exhibitions/69-sensing-fields-james-turrell/',
+    'Solo show James Turrell ouvert pour Gallery Weekend Berlin mai 2026 et qui court PLUSIEURS MOIS (donc actif en juin). Le maître du light art - pour la première fois à Berlin une œuvre de la série GLASS qui établit des environnements perceptuels hautement contrôlés où couleur et lumière se déplacent presque imperceptiblement sur la durée. Expérience durationnelle (donne-toi 30-45 min minimum) : la lumière comme matière, pas comme illumination. Aligné avec Liquidrom vibe (perception sensorielle ralentie) mais en mode galerie silencieuse. Galerie GRATUITE, vérifier horaires (typiquement mar-sam 11-18h). Vendredi après-midi avant la nuit RA = parfait reset.',
+    '2026-06-12', '18:00',
+    'Vendredi 12 juin', 1, 'Event artistique'
+  ),
+  event(
+    'Gong Bath @ The Feuerle Collection',
+    '2026-06-13', '11:00',
+    'The Feuerle Collection (Hallesches Ufer, Kreuzberg)',
+    'maybe', 35,
+    'https://www.getyourguide.com/berlin-l17/berlin-gong-bath-session-at-the-feuerle-collection-t364190/',
+    'Sound bath dans un bunker WWII transformé en musée par John Pawson - collection d\'art Khmer ancien + sculptures Imperial Chinese + art contemporain juxtaposés. Entrée méditative dans le NOIR avec musique John Cage avant la session. Le musée lui-même = expérience (premier au monde avec Incense Room pour cérémonie d\'encens impériale chinoise). Le gong bath ajoute la dimension son healing à l\'architecture/lumière hyper-design Pawson. ~1h30, sur réservation. Excellent pré-Else Maeve l\'après-midi : ouvre les sens, prépare la journée day-to-night. Tenue confortable, silence absolu requis.',
+    '2026-06-13', '13:00',
+    'Samedi 13 juin', 4, 'Event artistique'
+  ),
+  event(
+    'DARK MATTER Berlin — KOLLEKTION (Christopher Bauder)',
+    '2026-06-14', '16:00',
+    'DARK MATTER (Köpenicker Chaussee, Lichtenberg)',
+    'maybe', 22,
+    'https://en.darkmatter.berlin/',
+    '7 installations light & sound de Christopher Bauder (WHITEvoid - même studio derrière les shows Berghain/Atonal) dans une ancienne usine pitch-black à Lichtenberg. Voyage immersif : light, movement, sound fusionnent en chorégraphies émotionnelles. L\'installation phare SKALAR (Bauder × Kangding Ray) explore l\'impact light/sound sur la perception humaine - exactement le vocabulaire ILLUMINA mais en mode exposition. ~60-90 min de parcours, billetage à l\'heure. Ouvert Mer-Dim typiquement, vérifier site. Dimanche après-midi = bon moment, post-Else day-to-night, avant repos. Alternative : visiter Mar 16/06 si fatigue dim. ATTENTION: cousin esthétique direct du Liquidrom Looop crew - même langage visuel.',
+    '2026-06-14', '17:30',
+    'Dimanche 14 juin', 3, 'Event artistique'
+  ),
+  event(
+    'Eonarium — Genesis (Passionskirche, 3D mapping)',
+    '2026-06-16', '20:00',
+    'Passionskirche (Marheinekeplatz, Kreuzberg)',
+    'maybe', 25,
+    'https://eonariumexperiences.com/berlin/en/',
+    'Spectacle immersif light & sound dans la Passionskirche (église néo-romane Kreuzberg) - 3D video mapping mesmerizing adapté à l\'architecture. Show "Genesis" (récit de la création) ou "Flow" (basé sur la Moldau de Smetana). Format ~60-75 min, assise. Pas un club, pas un spa - plutôt cinéma 360° dans une église, vibe contemplative. Mardi soir avant Liquidrom UNDERLIGHT = double-feature art/détente. Vérifier billetterie en ligne pour le show et l\'heure exacte.',
+    '2026-06-16', '21:30',
+    'Mardi 16 juin', 1, 'Event artistique'
+  ),
+  event(
+    'LIQUIDROM UNDERLIGHT — DJ Mic (DeepHouse/TechHouse)',
+    '2026-06-16', '19:00',
+    'LIQUIDROM (Möckernbrücke)',
+    'maybe', 32.50,
+    'https://www.liquidrom-berlin.de/en/events.php',
+    'Série régulière UNDERLIGHT mardi soir au LIQUIDROM 19h-23h. DJ Mic (DeepHouse, TechHouse) joue sous le dôme pendant que tu flottes dans la piscine saltwater 36°C. Pas un club night, pas Illumina : juste la formule de base "DJ dans l\'eau" du spa. Light installation permanente + son ambient/deep. Entrée spa standard ~32,50 € pour 2h30. Mardi = jour creux dans le planning Berlin, parfait pour récup. Avantage : peut se combiner avec Eonarium plus tôt (20h-21h30) puis Liquidrom 21h30-23h pour finir détendu.',
+    '2026-06-16', '23:00',
+    'Mardi 16 juin', 2, 'Event artistique'
+  ),
+  event(
+    'LIQUIDROM DOME SESSION — Federico (Deep/Afro/Downtempo)',
+    '2026-06-18', '19:00',
+    'LIQUIDROM (Möckernbrücke)',
+    'maybe', 32.50,
+    'https://www.liquidrom-berlin.de/en/events.php',
+    'DOME SESSION jeudi soir au LIQUIDROM 19h-23h. Federico joue Deep / Afro / House / Down Tempo - LE GENRE de set parfait pour flotter. Sound system sous le dôme + saltwater 36°C + lumières ambiantes. Lendemain de jour off (mercredi free), veille du vendredi 19/06 chargé en RA events - donc soit "warm-up calme" jeudi soir, soit alternative douce si tu veux skip une grosse soirée. Entrée spa ~32,50 € pour 2h30, prolongation possible.',
+    '2026-06-18', '23:00',
+    'Jeudi 18 juin', 1, 'Event artistique'
   )
 ];
 
@@ -924,9 +1691,12 @@ let editingEventId = null;
 let hotelMap = null;
 let hotelMapMarkers = null;
 let hotelMapLines = null;
+let hotelMapEventMarkers = null;
+const eventMarkerById = new Map();
 let hotelMapFilter = 'berlin-all';
 let hotelMapLastFitKey = '';
 let selectedHotelMapKey = '';
+let gearListExpanded = false;
 
 function uid(){ return 'id-' + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4); }
 function safeId(s){ return typeof s === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(s) ? s : uid(); }
@@ -945,7 +1715,29 @@ async function copyToClipboard(text){
 function choice(name, site, price, weight, url, note){ return { id: uid(), name, site, price, weight, url, note }; }
 function hotelOption(name, site, price, url, note, status='option', nightsSelected=0){ return { id: uid(), name, site, price, url, note, status, nightsSelected }; }
 function hotel(name, city, from, to, nights, status, price, payment, site, url, note, audience='yolan'){ return { id: uid(), name, city, from, to, nights, status, price, payment, site, url, note, audience, selected:0, options:[] }; }
-function event(name, date, time, venue, status, price, url, note){ return { id: uid(), name, date, time, venue, status, price, url, note }; }
+function event(name, date, time, venue, status, price, url, note, endDate, endTime, slotLabel, slotRank, category, tags, genres){
+  return { id: uid(), name, date, time, endDate: endDate || '', endTime: endTime || '', venue, status, price, url, note, slotLabel: slotLabel || '', slotRank: Number(slotRank) || 0, category: category || '', tags: normalizeTagList(tags), genres: normalizeGenreList(genres) };
+}
+function normalizeTagList(tags){
+  if (!tags) return [];
+  const arr = Array.isArray(tags) ? tags : String(tags).split(/[,\s]+/);
+  return arr.map(t => String(t).trim().toLowerCase().replace(/\s+/g, '-')).filter(t => ALLOWED_TAGS.includes(t));
+}
+function renderTagIcons(tags){
+  if (!Array.isArray(tags) || !tags.length) return '';
+  return ' ' + tags.map(t => {
+    const m = TAG_META[t];
+    return m ? `<span class="tag-icon" title="${esc(m.label)}">${m.icon}</span>` : '';
+  }).join('');
+}
+function renderTagChips(tags){
+  if (!Array.isArray(tags) || !tags.length) return '';
+  return tags.map(t => {
+    const m = TAG_META[t];
+    if (!m) return '';
+    return `<span class="tag-chip" style="--tag-color:${m.color}">${m.icon} ${esc(m.label)}</span>`;
+  }).join('');
+}
 function load(){
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) return structuredClone(defaultItems);
@@ -1109,6 +1901,42 @@ function normalizeEvent(e){
   e.price = parseNum(e.price);
   e.url = normalizeEventUrl(e.url);
   e.note = String(e.note || '').trim();
+  e.endDate = String(e.endDate || '').trim();
+  e.endTime = String(e.endTime || '').trim();
+  if (e.date && e.time && !e.endTime) {
+    e.endTime = addHoursToTime(e.time, 6);
+    e.endDate = endTimeWrapsDay(e.time, e.endTime) ? addDays(e.date, 1) : e.date;
+  } else if (e.date && e.time && e.endTime && !e.endDate) {
+    e.endDate = endTimeWrapsDay(e.time, e.endTime) ? addDays(e.date, 1) : e.date;
+  }
+  e.slotLabel = String(e.slotLabel || '').trim();
+  if (!e.slotLabel && e.date) e.slotLabel = deriveSlotLabel(e);
+  e.slotRank = Number.isFinite(Number(e.slotRank)) ? Number(e.slotRank) : 0;
+  e.category = String(e.category || '').trim() || 'Soirée RA';
+  e.tags = normalizeTagList(e.tags);
+  e.genres = normalizeGenreList(e.genres);
+}
+function addHoursToTime(hhmm, hours){
+  const [h, m] = String(hhmm).split(':').map(n => parseInt(n, 10) || 0);
+  const total = ((h * 60 + m + hours * 60) % (24 * 60) + 24 * 60) % (24 * 60);
+  return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+}
+function endTimeWrapsDay(startTime, endTime){
+  const toMin = t => { const [h, m] = String(t).split(':').map(n => parseInt(n, 10) || 0); return h * 60 + m; };
+  return toMin(endTime) <= toMin(startTime);
+}
+function addDays(yyyymmdd, n){
+  const d = new Date(`${yyyymmdd}T00:00:00`);
+  if (isNaN(d.getTime())) return yyyymmdd;
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function deriveSlotLabel(e){
+  if (!e.date) return '';
+  const d = new Date(`${e.date}T00:00:00`);
+  if (isNaN(d.getTime())) return e.date;
+  const label = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' });
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 function hotelIdentity(h){ return `${String(h.name || '').trim().toLowerCase()}|${String(h.city || '').trim().toLowerCase()}`; }
 function hotelOptionKey(o){ return String(o && o.name || '').trim().toLowerCase(); }
@@ -1192,12 +2020,28 @@ function sortEventsChronologically(list){
 }
 function mergeMissingEvents(currentEvents){
   if (!Array.isArray(currentEvents)) return currentEvents;
-  const seen = new Set(currentEvents.map(eventIdentity));
+  for (let i = currentEvents.length - 1; i >= 0; i--) {
+    const k = eventIdentity(currentEvents[i]);
+    if (RETIRED_EVENT_IDENTITIES.has(k)) currentEvents.splice(i, 1);
+  }
+  const byIdentity = new Map();
+  currentEvents.forEach(e => { const k = eventIdentity(e); if (k) byIdentity.set(k, e); });
   defaultEvents.forEach(def => {
     const key = eventIdentity(def);
-    if (!key || seen.has(key)) return;
-    currentEvents.push({ ...structuredClone(def), id: uid() });
-    seen.add(key);
+    if (!key) return;
+    const existing = byIdentity.get(key);
+    if (existing) {
+      if (def.endDate) existing.endDate = def.endDate;
+      if (def.endTime) existing.endTime = def.endTime;
+      if (def.slotLabel) existing.slotLabel = def.slotLabel;
+      if (def.slotRank) existing.slotRank = def.slotRank;
+      if (def.category && !existing.category) existing.category = def.category;
+      if (Array.isArray(def.tags) && def.tags.length && (!Array.isArray(existing.tags) || !existing.tags.length)) existing.tags = [...def.tags];
+    } else {
+      const cloned = { ...structuredClone(def), id: uid() };
+      currentEvents.push(cloned);
+      byIdentity.set(key, cloned);
+    }
   });
   currentEvents.forEach(normalizeEvent);
   return sortEventsChronologically(currentEvents);
@@ -1243,12 +2087,15 @@ function save(){
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     localStorage.setItem(HOTEL_STORAGE_KEY, JSON.stringify(hotels));
     localStorage.setItem(EVENT_STORAGE_KEY, JSON.stringify(events));
+    setLocalUpdatedAt(new Date().toISOString());
   } catch(e) {
     alert('Sauvegarde locale impossible (' + e.name + ') : ' + e.message + '\nLibère de l\'espace dans le navigateur ou exporte ton JSON.');
   }
   scheduleAutoSync();
 }
-function plannerData(){ return {items: state, hotels, events, updatedAt: new Date().toISOString(), schema: 3}; }
+function getLocalUpdatedAt(){ return localStorage.getItem(LOCAL_UPDATED_AT_KEY) || ''; }
+function setLocalUpdatedAt(ts){ if(ts) localStorage.setItem(LOCAL_UPDATED_AT_KEY, ts); else localStorage.removeItem(LOCAL_UPDATED_AT_KEY); }
+function plannerData(){ return {items: state, hotels, events, updatedAt: getLocalUpdatedAt() || new Date().toISOString(), schema: 3}; }
 function cloudSyncUrl(id){ return `${location.origin}${location.pathname}#data=${encodeURIComponent(id)}`; }
 function liveSyncUrl(id){ return `${location.origin}${location.pathname}#live=${encodeURIComponent(id)}`; }
 function hashValue(name){
@@ -1439,6 +2286,7 @@ function ensureHotelMap(){
     }).addTo(hotelMap);
     hotelMapMarkers = L.layerGroup().addTo(hotelMap);
     hotelMapLines = L.layerGroup().addTo(hotelMap);
+    hotelMapEventMarkers = L.layerGroup().addTo(hotelMap);
   }
   hotelMap.invalidateSize({ pan:false });
   setTimeout(() => hotelMap.invalidateSize(), 0);
@@ -1463,13 +2311,45 @@ function hotelMapTargetIcon(target){
     iconAnchor: [15, 15]
   });
 }
+function clubMapMarkerIcon(){
+  return L.divIcon({
+    className: '',
+    html: `<div class="map-club-dot"></div>`,
+    iconSize: [10, 10],
+    iconAnchor: [5, 5]
+  });
+}
+function eventMapMarkerIcon(rank, rankClass, focused){
+  const label = rank === 99 ? '·' : String(rank);
+  const size = focused ? 32 : 18;
+  const half = size / 2;
+  return L.divIcon({
+    className: '',
+    html: `<div class="map-event-marker ${rankClass}${focused ? ' focused' : ''}" style="width:${size}px; height:${size}px"><span>${esc(label)}</span></div>`,
+    iconSize: [size, size],
+    iconAnchor: [half, half]
+  });
+}
+function focusEventOnMap(eventId){
+  const entry = eventMarkerById.get(eventId);
+  if (!entry || !hotelMap) return;
+  const mapSection = document.querySelector('.hotel-map-card');
+  if (mapSection) mapSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  hotelMap.flyTo([entry.coords.lat, entry.coords.lng], 14, { duration: 0.7 });
+  eventMarkerById.forEach((other, oid) => {
+    other.marker.setIcon(eventMapMarkerIcon(other.rank, other.rankClass, oid === eventId));
+  });
+  setTimeout(() => { try { entry.marker.openTooltip(); } catch(e){} }, 800);
+}
 function renderHotelMap(){
   const select = document.getElementById('hotelMapPeriod');
+  const hotelSelect = document.getElementById('hotelMapHotel');
   const details = document.getElementById('hotelMapDetails');
-  if (!select || !details) return;
+  if (!select || !hotelSelect || !details) return;
   const periodOptions = hotelMapPeriodOptions();
   if (!periodOptions.length) {
     select.innerHTML = '<option>Aucune option cartographiable</option>';
+    hotelSelect.innerHTML = '<option>Aucun hôtel</option>';
     details.innerHTML = '<div class="hotel-map-empty">Ajoute des coordonnées à une option hôtel pour l’afficher ici.</div>';
     return;
   }
@@ -1484,16 +2364,24 @@ function renderHotelMap(){
   if (!groups.length) {
     hotelMapMarkers.clearLayers();
     hotelMapLines.clearLayers();
+    hotelSelect.innerHTML = '<option>Aucun hôtel avec coordonnées</option>';
     details.innerHTML = '<div class="hotel-map-empty">Aucun hôtel avec coordonnées pour cette période.</div>';
     return;
   }
   if (!selectedHotelMapKey || !groups.some(g => g.key === selectedHotelMapKey)) selectedHotelMapKey = groups[0].key;
   const selectedGroup = groups.find(g => g.key === selectedHotelMapKey) || groups[0];
+  hotelSelect.innerHTML = groups.map((group, index) => {
+    const label = `${index + 1}/${groups.length} · ${group.name}`;
+    return `<option value="${esc(group.key)}" ${group.key === selectedGroup.key ? 'selected' : ''}>${esc(label)}</option>`;
+  }).join('');
+  hotelSelect.onchange = () => selectHotelMapGroup(hotelSelect.value);
   const targets = hotelMapTargets(selectedGroup.cityKey);
   const bounds = [];
 
   hotelMapMarkers.clearLayers();
   hotelMapLines.clearLayers();
+  hotelMapEventMarkers.clearLayers();
+  eventMarkerById.clear();
 
   targets.forEach(target => {
     const marker = L.marker([target.lat, target.lng], { icon: hotelMapTargetIcon(target), title: target.label });
@@ -1501,6 +2389,41 @@ function renderHotelMap(){
     hotelMapMarkers.addLayer(marker);
     bounds.push([target.lat, target.lng]);
   });
+
+  if (selectedGroup.cityKey === 'berlin' && Array.isArray(events)) {
+    // 1) Render all known club venues from EVENT_VENUE_COORDS as base dots
+    const venuesWithEvents = new Set();
+    const visibleEvents = eventListShowPast() ? events : events.filter(e => eventEndMs(e) >= Date.now());
+    visibleEvents.forEach(e => { const k = venueKey(e); if (k) venuesWithEvents.add(k); });
+    EVENT_VENUE_COORDS.forEach((c, key) => {
+      // Skip duplicate venues (multiple keys for same lat/lng like 'kater'/'kater blau')
+      const venuePresent = Array.from(venuesWithEvents).some(v => v === key || v.includes(key) || key.includes(v));
+      if (venuePresent) return;
+      const cleanName = key.replace(/\b\w/g, ch => ch.toUpperCase());
+      const marker = L.marker([c.lat, c.lng], {
+        icon: clubMapMarkerIcon(),
+        title: cleanName
+      });
+      marker.bindTooltip(cleanName + ' (pas d\'event prévu)', { direction:'top', offset:[0, -8] });
+      hotelMapEventMarkers.addLayer(marker);
+    });
+    // 2) Render events on top
+    visibleEvents.forEach(e => {
+      const c = venueCoords(e.venue);
+      if (!c) return;
+      const rank = e.slotRank || 99;
+      const rankClass = rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : 'rank-other'));
+      const marker = L.marker([c.lat, c.lng], {
+        icon: eventMapMarkerIcon(rank, rankClass, false),
+        title: e.name || 'Event'
+      });
+      const tooltipText = `${e.name} · ${shortDayLabel(e.date)} ${e.time}`;
+      marker.bindTooltip(tooltipText, { direction:'top', offset:[0, -10] });
+      marker.on('click', () => showEventViewer(e.id));
+      hotelMapEventMarkers.addLayer(marker);
+      eventMarkerById.set(e.id, { marker, coords: c, rank, rankClass });
+    });
+  }
 
   groups.forEach(group => {
     const isActive = group.key === selectedHotelMapKey;
@@ -1528,13 +2451,14 @@ function renderHotelMap(){
     hotelMap.fitBounds(bounds, { padding:[34, 34], maxZoom: selectedGroup.cityKey === 'pattaya' ? 15 : 13 });
     hotelMapLastFitKey = fitKey;
   }
-  renderHotelMapDetails(selectedGroup, targets, groups);
+  renderHotelMapDetails(selectedGroup, targets);
 }
 function selectHotelMapGroup(key){
+  if (!key) return;
   selectedHotelMapKey = key;
   renderHotelMap();
 }
-function renderHotelMapDetails(group, targets, groups){
+function renderHotelMapDetails(group, targets){
   const details = document.getElementById('hotelMapDetails');
   if (!details || !group) return;
   const minNight = Math.min(...group.entries.map(e => optionPricePerNight(e.hotel, e.option)).filter(n => Number.isFinite(n) && n > 0));
@@ -1543,25 +2467,8 @@ function renderHotelMapDetails(group, targets, groups){
     const km = geoDistanceKm(group.coords, target);
     return `<div class="map-distance-card"><div>${esc(target.label)}</div><strong>${esc(fmtKm(km))}</strong></div>`;
   }).join('');
-  let switcherHtml = '';
-  if (Array.isArray(groups) && groups.length > 1) {
-    const idx = groups.findIndex(g => g.key === group.key);
-    const prevKey = idx > 0 ? groups[idx - 1].key : '';
-    const nextKey = idx < groups.length - 1 ? groups[idx + 1].key : '';
-    const opts = groups.map(g => `<option value="${esc(g.key)}" ${g.key === group.key ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
-    switcherHtml = `
-      <div class="hotel-map-switcher">
-        <label>Hôtel sélectionné (${idx + 1}/${groups.length})</label>
-        <select onchange="selectHotelMapGroup(this.value)">${opts}</select>
-        <div class="switcher-nav">
-          <button type="button" onclick="selectHotelMapGroup('${esc(prevKey)}')" ${prevKey ? '' : 'disabled'}>← Précédent</button>
-          <button type="button" onclick="selectHotelMapGroup('${esc(nextKey)}')" ${nextKey ? '' : 'disabled'}>Suivant →</button>
-        </div>
-      </div>`;
-  }
   const staysHtml = group.entries.map(renderHotelMapStayOption).join('');
   details.innerHTML = `
-    ${switcherHtml}
     <div class="hotel-map-selected">
       <h3>${esc(group.name)}</h3>
       <div class="map-sub">${esc(priceText)} · ${group.entries.length} période(s) dans la liste</div>
@@ -1620,17 +2527,45 @@ function statusClass(s){ return ({buy:'buy', rent:'rent', loan:'loan', already:'
 function audienceLabel(a){ return ({yolan:'Yolan uniquement', both:'Quentin + Yolan'})[a || 'yolan'] || 'Yolan uniquement'; }
 function ownershipLabel(o){ return ({none:'Pas encore', yolan:'Yolan l’a pour lui', quentin:'Quentin l’a pour lui', both:'On l’a pour les deux'})[o || 'none'] || 'Pas encore'; }
 function ownershipButton(item, value, label){ return `<button type="button" class="own-btn ${(item.ownership||'none')===value?'active':''}" onclick="setOwnership('${esc(item.id)}','${value}')">${esc(label)}</button>`; }
+function gearSummaryText(){
+  const active = state.filter(i => i.status !== 'skip');
+  const buy = state.filter(i => i.status === 'buy');
+  const skipped = state.length - active.length;
+  const total = state.reduce((a,i)=>a+itemCost(i),0);
+  const weight = state.reduce((a,i)=>a+itemWeight(i),0);
+  return `${buy.length} achat(s) · ${active.length}/${state.length} actif(s) · ${skipped} retiré(s) · ${fmtPrice(total)} · ${fmtKg(weight)}`;
+}
+function renderGearShell(){
+  const section = document.getElementById('gear');
+  const button = document.getElementById('toggleGearBtn');
+  const summary = document.getElementById('gearSummaryLine');
+  if (section) section.classList.toggle('collapsed', !gearListExpanded);
+  if (button) {
+    button.textContent = gearListExpanded ? 'Masquer matos' : 'Afficher matos';
+    button.setAttribute('aria-expanded', String(gearListExpanded));
+  }
+  if (summary) summary.textContent = gearSummaryText();
+}
+function toggleGearList(){
+  gearListExpanded = !gearListExpanded;
+  renderGearShell();
+}
 
 function render(){
   sortHotelsChronologically(hotels);
   sortEventsChronologically(events);
   save();
+  renderGearShell();
   renderFilters();
   renderList();
   renderEvents();
+  updateNowLines();
   renderHotels();
   renderHotelMap();
   renderSummary();
+}
+if (typeof window !== 'undefined' && !window.__nowLinesTimer) {
+  window.__nowLinesTimer = setInterval(() => { try { updateNowLines(); } catch(e) {} }, 60000);
 }
 function renderFilters(){
   const sel = document.getElementById('categoryFilter');
@@ -1759,39 +2694,925 @@ function raTitleFromUrl(url){
     return '';
   }
 }
+function eventStartMs(e){
+  if (!e.date || !e.time) return Number.MAX_SAFE_INTEGER;
+  const ms = Date.parse(`${e.date}T${e.time}:00`);
+  return Number.isFinite(ms) ? ms : Number.MAX_SAFE_INTEGER;
+}
+function eventEndMs(e){
+  const endDate = e.endDate || e.date;
+  const endTime = e.endTime || e.time;
+  if (!endDate || !endTime) return eventStartMs(e);
+  const ms = Date.parse(`${endDate}T${endTime}:00`);
+  return Number.isFinite(ms) ? ms : eventStartMs(e);
+}
+function eventDurationLabel(e){
+  const ms = eventEndMs(e) - eventStartMs(e);
+  if (!Number.isFinite(ms) || ms <= 0) return '';
+  const hours = Math.round(ms / 3600000);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  const rem = hours % 24;
+  return rem ? `${days}j ${rem}h` : `${days}j`;
+}
+function shortDayLabel(d){
+  if (!d) return '';
+  const dt = new Date(`${d}T00:00:00`);
+  if (isNaN(dt.getTime())) return d;
+  return dt.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace('.', '');
+}
+function eventTimeRangeLabel(e){
+  const dur = eventDurationLabel(e);
+  const startDay = shortDayLabel(e.date);
+  const endDay = shortDayLabel(e.endDate || e.date);
+  const sameDay = (e.endDate || e.date) === e.date;
+  const range = sameDay
+    ? `${startDay} ${e.time || '?'} → ${e.endTime || '?'}`
+    : `${startDay} ${e.time || '?'} → ${endDay} ${e.endTime || '?'}`;
+  return dur ? `${range} · ${dur}` : range;
+}
+function eventSlotKey(e){ return e.slotLabel || e.date || '∅'; }
+function groupEventsBySlot(list){
+  const map = new Map();
+  list.forEach(e => {
+    const key = eventSlotKey(e);
+    if (!map.has(key)) map.set(key, { key, label: e.slotLabel || key, items: [] });
+    map.get(key).items.push(e);
+  });
+  const groups = Array.from(map.values());
+  groups.forEach(g => g.items.sort((a, b) => {
+    const ra = a.slotRank || 99;
+    const rb = b.slotRank || 99;
+    if (ra !== rb) return ra - rb;
+    return eventStartMs(a) - eventStartMs(b);
+  }));
+  groups.sort((a, b) => {
+    const aMs = Math.min(...a.items.map(eventStartMs));
+    const bMs = Math.min(...b.items.map(eventStartMs));
+    return aMs - bMs;
+  });
+  return groups;
+}
+function eventListShowPast(){ return localStorage.getItem('festival-gear-planner-show-past') === '1'; }
+function setEventListShowPast(v){ localStorage.setItem('festival-gear-planner-show-past', v ? '1' : '0'); render(); }
+const GENRE_GROUPS = {
+  'House': ['deep-house','tech-house','indie-dance','house'],
+  'Techno': ['melodic-prog','hypnotic-dub','hard-tribal','techno'],
+  'Slow': ['downtempo-ambient'],
+  'Other': ['global-bass','trance','electro']
+};
+function normalizeGenreList(genres){
+  if (!genres) return [];
+  const arr = Array.isArray(genres) ? genres : String(genres).split(/[,\s]+/);
+  const mapped = arr.map(g => {
+    const k = String(g).trim().toLowerCase().replace(/\s+/g, '-');
+    return GENRE_MIGRATION[k] || k;
+  });
+  return [...new Set(mapped)].filter(g => ALLOWED_GENRES.includes(g));
+}
+function filterState(){
+  try { return JSON.parse(localStorage.getItem('festival-gear-planner-filter') || '{}'); }
+  catch(e) { return {}; }
+}
+function setFilterState(state){ localStorage.setItem('festival-gear-planner-filter', JSON.stringify(state)); render(); }
+function toggleFilter(kind, value){
+  const state = filterState();
+  state[kind] = state[kind] || [];
+  const idx = state[kind].indexOf(value);
+  if (idx === -1) state[kind].push(value);
+  else state[kind].splice(idx, 1);
+  if (!state[kind].length) delete state[kind];
+  setFilterState(state);
+}
+function clearFilters(){ setFilterState({}); }
+function eventMatchesFilters(e, state){
+  if (state.clubs && state.clubs.length) {
+    const venue = venueKey(e);
+    if (!state.clubs.some(c => venue === c || venue.includes(c) || c.includes(venue))) return false;
+  }
+  if (state.tags && state.tags.length) {
+    if (!Array.isArray(e.tags) || !state.tags.some(t => e.tags.includes(t))) return false;
+  }
+  if (state.genres && state.genres.length) {
+    if (!Array.isArray(e.genres) || !state.genres.some(g => e.genres.includes(g))) return false;
+  }
+  return true;
+}
+function toggleFilterPanel(panelId){
+  document.querySelectorAll('.event-filter-panel').forEach(p => { if (p.id !== panelId) p.classList.remove('open'); });
+  document.getElementById(panelId)?.classList.toggle('open');
+}
+function renderFilterBar(allEvents){
+  const state = filterState();
+  const venues = Array.from(new Set(allEvents.map(venueKey))).filter(Boolean).sort();
+  const venueLabels = new Map();
+  allEvents.forEach(e => { const k = venueKey(e); if (k && !venueLabels.has(k)) venueLabels.set(k, venueLabel(e)); });
+  const clubsActive = (state.clubs || []).length;
+  const tagsActive = (state.tags || []).length;
+  const genresActive = (state.genres || []).length;
+  const totalActive = clubsActive + tagsActive + genresActive;
+  const clubsHtml = venues.map(v => {
+    const active = (state.clubs || []).includes(v);
+    return `<button class="event-filter-pill ${active ? 'active' : ''}" onclick="toggleFilter('clubs', '${esc(v)}')">${esc(venueLabels.get(v) || v)}</button>`;
+  }).join('');
+  const tagsHtml = ALLOWED_TAGS.map(t => {
+    const active = (state.tags || []).includes(t);
+    const m = TAG_META[t];
+    return `<button class="event-filter-pill ${active ? 'active' : ''}" onclick="toggleFilter('tags', '${esc(t)}')">${m.icon} ${esc(m.label)}</button>`;
+  }).join('');
+  const genresHtml = Object.entries(GENRE_GROUPS).map(([groupName, gs]) => {
+    const pillsHtml = gs.map(g => {
+      const active = (state.genres || []).includes(g);
+      return `<button class="event-filter-pill ${active ? 'active' : ''}" onclick="toggleFilter('genres', '${esc(g)}')">${esc(g.replace(/-/g, ' '))}</button>`;
+    }).join('');
+    return `<div class="event-filter-section"><div class="event-filter-section-label">${esc(groupName)}</div><div class="event-filter-pills">${pillsHtml}</div></div>`;
+  }).join('');
+  return `
+    <div class="event-filter-row">
+      <div style="position:relative">
+        <button class="event-filter-summary ${clubsActive ? 'active' : ''}" onclick="toggleFilterPanel('filter-panel-clubs')">🏨 Clubs ${clubsActive ? `<span class="count">${clubsActive}</span>` : ''}</button>
+        <div class="event-filter-panel" id="filter-panel-clubs">
+          <div class="event-filter-section"><div class="event-filter-section-label">Venues (${venues.length})</div><div class="event-filter-pills">${clubsHtml}</div></div>
+        </div>
+      </div>
+      <div style="position:relative">
+        <button class="event-filter-summary ${tagsActive ? 'active' : ''}" onclick="toggleFilterPanel('filter-panel-tags')">🏷️ Tags ${tagsActive ? `<span class="count">${tagsActive}</span>` : ''}</button>
+        <div class="event-filter-panel" id="filter-panel-tags">
+          <div class="event-filter-section"><div class="event-filter-section-label">Tags vibe</div><div class="event-filter-pills">${tagsHtml}</div></div>
+        </div>
+      </div>
+      <div style="position:relative">
+        <button class="event-filter-summary ${genresActive ? 'active' : ''}" onclick="toggleFilterPanel('filter-panel-genres')">🎵 Genre ${genresActive ? `<span class="count">${genresActive}</span>` : ''}</button>
+        <div class="event-filter-panel" id="filter-panel-genres">${genresHtml}</div>
+      </div>
+      ${totalActive ? `<button class="event-filter-clear" onclick="clearFilters()">✕ Effacer ${totalActive} filtre(s)</button>` : ''}
+    </div>`;
+}
 function renderEvents(){
   const root = document.getElementById('eventList');
   if (!root) return;
-  const sorted = sortEventsChronologically([...events]);
-  if (!sorted.length) {
+  if (!events.length) {
     root.innerHTML = '<div class="empty">Aucun event RA pour l’instant. Colle un lien RA et ajoute la date/venue quand une soirée te chauffe.</div>';
     return;
   }
-  root.innerHTML = sorted.map(e => {
+  const showPast = eventListShowPast();
+  const now = Date.now();
+  const state = filterState();
+  const pastFiltered = showPast ? events.slice() : events.filter(e => eventEndMs(e) >= now);
+  const hiddenPastCount = events.length - pastFiltered.length;
+  const visible = pastFiltered.filter(e => eventMatchesFilters(e, state));
+  const hiddenFilterCount = pastFiltered.length - visible.length;
+  const filterHtml = renderFilterBar(events);
+  const toggleHtml = `
+    <div class="event-toggle-bar">
+      ${filterHtml}
+      <label class="event-toggle">
+        <input type="checkbox" ${showPast ? 'checked' : ''} onchange="setEventListShowPast(this.checked)">
+        <span>Afficher events passés (${hiddenPastCount} cachés)</span>
+      </label>
+      <label class="utl-compact-toggle" title="Rows fines — titres au tap">
+        <input type="checkbox" ${compactRowsEnabled() ? 'checked' : ''} onchange="setCompactRows(this.checked)">
+        <span>Mode compact</span>
+      </label>
+    </div>`;
+  if (!visible.length) {
+    const msg = hiddenFilterCount > 0
+      ? `<div class="empty">Aucun event ne match tes filtres (${hiddenFilterCount} filtrés). <button class="btn small" onclick="clearFilters()">Effacer filtres</button></div>`
+      : '<div class="empty">Tous tes events sont passés. Coche la case pour les revoir.</div>';
+    root.innerHTML = toggleHtml + msg;
+    return;
+  }
+  root.innerHTML = toggleHtml + renderNowPanel(visible) + renderUnifiedTimeline(visible);
+  setTimeout(() => { scrollTimelineToNow(); bindTimelineHandlers(); }, 0);
+}
+function renderNowPanel(eventsList){
+  const now = Date.now();
+  const live = eventsList.filter(e => {
+    const s = eventStartMs(e); const en = eventEndMs(e);
+    return Number.isFinite(s) && Number.isFinite(en) && now >= s && now <= en && e.status !== 'skip';
+  });
+  if (live.length) {
+    const items = live.map(e => {
+      const eid = esc(e.id);
+      const rank = e.slotRank || 99;
+      const rankClass = rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : 'rank-other'));
+      const endMs = eventEndMs(e);
+      const remainMs = Math.max(0, endMs - now);
+      const remainHours = Math.floor(remainMs / 3600000);
+      const remainMins = Math.floor((remainMs % 3600000) / 60000);
+      const remainTxt = remainHours > 0 ? `${remainHours}h${String(remainMins).padStart(2,'0')}` : `${remainMins}min`;
+      return `
+        <div class="now-card ${rankClass}" onclick="showEventViewer('${eid}')" role="button" tabindex="0">
+          <div class="now-card-rank">${rank === 99 ? '·' : rank}</div>
+          <div class="now-card-body">
+            <div class="now-card-name">${esc(e.name || '?')}</div>
+            <div class="now-card-meta">📍 ${esc(e.venue || '?')} · ferme à ${esc(e.endTime || '?')} · reste ${remainTxt}</div>
+          </div>
+        </div>`;
+    }).join('');
+    return `<div class="now-panel now-panel-live"><div class="now-panel-title">🔴 EN COURS · ${live.length} event(s)</div><div class="now-panel-grid">${items}</div></div>`;
+  }
+  const upcoming = eventsList
+    .filter(e => { const s = eventStartMs(e); return Number.isFinite(s) && s > now && e.status !== 'skip'; })
+    .sort((a, b) => eventStartMs(a) - eventStartMs(b))
+    .slice(0, 3);
+  if (!upcoming.length) {
+    return `<div class="now-panel"><div class="now-panel-title">⌛ Aucun event à venir</div></div>`;
+  }
+  const items = upcoming.map(e => {
+    const eid = esc(e.id);
+    const rank = e.slotRank || 99;
+    const rankClass = rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : 'rank-other'));
+    const startMs = eventStartMs(e);
+    const diffMs = startMs - now;
+    const days = Math.floor(diffMs / 86400000);
+    const hours = Math.floor((diffMs % 86400000) / 3600000);
+    const eta = days > 0 ? `dans ${days}j ${hours}h` : `dans ${hours}h`;
+    return `
+      <div class="now-card ${rankClass}" onclick="showEventViewer('${eid}')" role="button" tabindex="0">
+        <div class="now-card-rank">${rank === 99 ? '·' : rank}</div>
+        <div class="now-card-body">
+          <div class="now-card-name">${esc(e.name || '?')}</div>
+          <div class="now-card-meta">📍 ${esc(e.venue || '?')} · ${esc(eventTimeRangeLabel(e))} · ${eta}</div>
+        </div>
+      </div>`;
+  }).join('');
+  return `<div class="now-panel"><div class="now-panel-title">⌛ PROCHAINS EVENTS · top 3</div><div class="now-panel-grid">${items}</div></div>`;
+}
+function showEventViewer(id){
+  const e = events.find(x => x.id === id);
+  if (!e) return;
+  const url = safeUrl(e.url);
+  const rank = e.slotRank || 99;
+  const rankClass = rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : 'rank-other'));
+  const tr = eventTimeRangeLabel(e);
+  const startMs = eventStartMs(e);
+  const endMs = eventEndMs(e);
+  const now = Date.now();
+  let etaHtml = '';
+  if (Number.isFinite(startMs)) {
+    if (now < startMs) {
+      etaHtml = `<div class="evv-row"><span class="evv-k">⏳ Démarre</span><span class="evv-v">${esc(formatHumanDuration(startMs - now))}</span></div>`;
+    } else if (now <= endMs) {
+      etaHtml = `<div class="evv-row"><span class="evv-k">🔴 En cours</span><span class="evv-v">finit ${esc(formatHumanDuration(endMs - now))}</span></div>`;
+    } else {
+      const passedMs = now - endMs;
+      const passedDays = Math.floor(passedMs / 86400000);
+      const passedHours = Math.floor((passedMs % 86400000) / 3600000);
+      etaHtml = `<div class="evv-row"><span class="evv-k">✓ Passé</span><span class="evv-v">il y a ${passedDays > 0 ? passedDays + 'j ' : ''}${passedHours}h</span></div>`;
+    }
+  }
+  const venueC = venueCoords(e.venue);
+  const distancePlaceholder = venueC
+    ? `<div class="evv-row evv-distance" id="evvDistanceRow"><span class="evv-k">📏 Distance</span><span class="evv-v evv-distance-val" data-venue-lat="${venueC.lat}" data-venue-lng="${venueC.lng}">Géolocalisation…</span></div>`
+    : (e.venue ? `<div class="evv-row"><span class="evv-k">📏 Distance</span><span class="evv-v evv-distance-val evv-distance-unknown">Venue pas géocodée — clic Éditer pour ajouter manuellement</span></div>` : '');
+  const noteHtml = e.note
+    ? `<div class="evv-note">${esc(e.note).replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s]+)/g, m => `<a href="${esc(m)}" target="_blank" rel="noopener noreferrer">${esc(m)}</a>`)}</div>`
+    : '<div class="evv-note evv-empty">Aucune note pour cet event. Clique Éditer pour ajouter une description.</div>';
+  document.getElementById('evViewerTitle').textContent = e.name || 'Event sans nom';
+  document.getElementById('evViewerBody').innerHTML = `
+    <div class="evv-head">
+      <span class="rank-badge ${rankClass}">${rank === 99 ? 'Sans rang' : 'Option ' + rank}</span>
+      <span class="tag ${esc(eventStatusClass(e.status))}">${esc(eventStatusLabel(e.status))}</span>
+      ${e.slotLabel ? `<span class="evv-slot">${esc(e.slotLabel)}</span>` : ''}
+    </div>
+    ${(e.tags && e.tags.length) ? `<div class="evv-tags">${renderTagChips(e.tags)}</div>` : ''}
+    <div class="evv-fields">
+      <div class="evv-row"><span class="evv-k">📍 Venue</span><span class="evv-v">${esc(e.venue || '—')}</span></div>
+      <div class="evv-row"><span class="evv-k">🕒 Horaires</span><span class="evv-v">${esc(tr)}</span></div>
+      ${etaHtml}
+      ${distancePlaceholder}
+      <div class="evv-row"><span class="evv-k">💶 Prix</span><span class="evv-v">${fmtPrice(e.price)}</span></div>
+      ${url ? `<div class="evv-row"><span class="evv-k">🔗 Lien</span><span class="evv-v"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a></span></div>` : ''}
+    </div>
+    ${noteHtml}
+  `;
+  const editBtn = document.getElementById('evViewerEditBtn');
+  editBtn.onclick = () => { closeModal('eventViewerModal'); openEvent(id); };
+  const raLink = document.getElementById('evViewerRaLink');
+  if (url) { raLink.href = url; raLink.style.display = ''; } else { raLink.style.display = 'none'; }
+  openModal('eventViewerModal');
+  if (venueC) populateDistanceInViewer(venueC, e.date);
+  focusEventOnMap(id);
+}
+function getDistanceReferenceOptions(){
+  const refs = [{ key: 'gps', label: '📍 Ma position (GPS)', coords: null }];
+  if (Array.isArray(hotels)) {
+    hotels.forEach(h => {
+      if (!['booked','paid'].includes(h.status)) return;
+      const opt = activeHotelOption(h);
+      if (!opt) return;
+      const key = String(opt.name || '').trim().toLowerCase();
+      const c = HOTEL_OPTION_COORDS.get(key);
+      if (!c) return;
+      const fromShort = h.from ? shortDayLabel(h.from) : '?';
+      const toShort = h.to ? shortDayLabel(h.to) : '?';
+      const statusEmoji = h.status === 'paid' ? '💳' : '✅';
+      refs.push({
+        key: 'hotel:' + h.id,
+        label: `🏨 ${statusEmoji} ${opt.name} (${fromShort} → ${toShort})`,
+        coords: c,
+        from: h.from || '',
+        to: h.to || ''
+      });
+    });
+  }
+  return refs;
+}
+function pickDefaultDistanceRef(refs, eventDate){
+  const stored = localStorage.getItem('festival-gear-planner-distance-ref');
+  if (stored && refs.some(r => r.key === stored)) return stored;
+  if (eventDate) {
+    const match = refs.find(r => r.key.startsWith('hotel:') && r.from && r.to && r.from <= eventDate && eventDate <= r.to);
+    if (match) return match.key;
+  }
+  const firstHotel = refs.find(r => r.key.startsWith('hotel:'));
+  if (firstHotel) return firstHotel.key;
+  return 'gps';
+}
+let preferredDistanceRef = localStorage.getItem('festival-gear-planner-distance-ref') || 'gps';
+async function populateDistanceInViewer(venueC, eventDate){
+  const valEl = document.querySelector('#evvDistanceRow .evv-distance-val');
+  if (!valEl) return;
+  const refs = getDistanceReferenceOptions();
+  preferredDistanceRef = pickDefaultDistanceRef(refs, eventDate);
+  const selector = `<select class="evv-ref-select" onchange="changeDistanceRef(this.value, ${venueC.lat}, ${venueC.lng})">${refs.map(r => `<option value="${esc(r.key)}" ${r.key === preferredDistanceRef ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select>`;
+  const current = refs.find(r => r.key === preferredDistanceRef);
+  let originCoords = current ? current.coords : null;
+  if (preferredDistanceRef === 'gps') {
+    valEl.innerHTML = `<span class="evv-distance-status">Géolocalisation en cours…</span><div class="evv-ref-row">Depuis : ${selector}</div>`;
+    originCoords = await getUserLocation();
+    if (!originCoords) {
+      valEl.innerHTML = `<span class="evv-distance-unknown">⚠️ GPS refusé / rate-limit Chrome. Choisis un hôtel comme référence ci-dessous.</span><div class="evv-ref-row">Depuis : ${selector}</div>`;
+      return;
+    }
+  }
+  if (!originCoords) {
+    valEl.innerHTML = `<span class="evv-distance-unknown">Aucune coordonnée de référence.</span><div class="evv-ref-row">Depuis : ${selector}</div>`;
+    return;
+  }
+  const km = geoDistanceKm(originCoords, venueC);
+  const times = estimateTransitTimes(km);
+  valEl.innerHTML = `<strong>${formatHumanDistance(km)}</strong> <span class="evv-eta">🚶 ${times.walkMin} min · 🚲 ${times.bikeMin} min · 🚇 ~${times.transitMin} min · 🚗 ~${times.driveMin} min</span><div class="evv-ref-row">Depuis : ${selector}</div>`;
+}
+function changeDistanceRef(key, lat, lng){
+  preferredDistanceRef = key;
+  localStorage.setItem('festival-gear-planner-distance-ref', key);
+  if (key === 'gps') { userGeoCoords = null; userGeoPromise = null; }
+  populateDistanceInViewer({ lat, lng });
+}
+function retryGeoInViewer(lat, lng){
+  userGeoCoords = null;
+  userGeoPromise = null;
+  preferredDistanceRef = 'gps';
+  populateDistanceInViewer({ lat, lng });
+}
+const PX_PER_HOUR = 24;
+const VENUE_LABEL_W = 180;
+const ROW_H = 58;
+let TIMELINE_INDEX = null;
+let _utlScrollRaf = 0;
+let _utlBelowObserver = null;
+function compactRowsEnabled(){ return localStorage.getItem('festival-gear-planner-compact-rows') === '1'; }
+function setCompactRows(on){
+  localStorage.setItem('festival-gear-planner-compact-rows', on ? '1' : '0');
+  const t = document.querySelector('.unified-timeline');
+  if (t) t.classList.toggle('compact', !!on);
+}
+function fmtShortDate(ms){
+  const d = new Date(ms);
+  return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+}
+function computeVenueMeta(venue){
+  const now = Date.now();
+  let rank1 = 0, rank2 = 0;
+  let nextStartMs = Infinity;
+  venue.events.forEach(e => {
+    if (e.status === 'skip') return;
+    if ((e.slotRank || 99) === 1) rank1++;
+    else if ((e.slotRank || 99) === 2) rank2++;
+    const s = eventStartMs(e);
+    if (Number.isFinite(s) && s >= now && s < nextStartMs) nextStartMs = s;
+  });
+  return { rank1, rank2, total: venue.events.length, nextStartMs: Number.isFinite(nextStartMs) ? nextStartMs : null };
+}
+function rankClassFor(rank){
+  return rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : 'rank-other'));
+}
+function updateOffscreenPills(){
+  if (!TIMELINE_INDEX) return;
+  const scroll = document.querySelector('.unified-timeline-scroll');
+  if (!scroll) return;
+  const left = scroll.scrollLeft;
+  const right = left + scroll.clientWidth;
+  TIMELINE_INDEX.venues.forEach(v => {
+    const leftEl = document.getElementById('utl-pill-left-' + v.key);
+    const rightEl = document.getElementById('utl-pill-right-' + v.key);
+    if (!leftEl && !rightEl) return;
+    let leftCount = 0, leftBestRank = 99;
+    let rightCount = 0, rightBestRank = 99;
+    v.events.forEach(ev => {
+      if (ev.endPx <= left) { leftCount++; if (ev.rank < leftBestRank) leftBestRank = ev.rank; }
+      else if (ev.leftPx >= right) { rightCount++; if (ev.rank < rightBestRank) rightBestRank = ev.rank; }
+    });
+    if (leftEl) {
+      if (leftCount > 0) {
+        leftEl.classList.remove('hidden');
+        leftEl.textContent = '← ' + leftCount;
+        leftEl.className = 'utl-offscreen-pill ' + rankClassFor(leftBestRank);
+      } else {
+        leftEl.classList.add('hidden');
+      }
+    }
+    if (rightEl) {
+      if (rightCount > 0) {
+        rightEl.classList.remove('hidden');
+        rightEl.textContent = '→ ' + rightCount;
+        rightEl.className = 'utl-offscreen-pill ' + rankClassFor(rightBestRank);
+      } else {
+        rightEl.classList.add('hidden');
+      }
+    }
+  });
+}
+function updatePriorityStrip(){
+  if (!TIMELINE_INDEX) return;
+  const strip = document.getElementById('utlPriorityStrip');
+  if (!strip) return;
+  const scroll = document.querySelector('.unified-timeline-scroll');
+  if (!scroll) return;
+  const cursor = scroll.scrollLeft + 40;
+  const next = TIMELINE_INDEX.priorityEvents.find(p => p.leftPx > cursor);
+  const textEl = strip.querySelector('.ps-text');
+  if (!next) {
+    strip.classList.add('all-visible');
+    textEl.innerHTML = '⭐ Tous les must-see sont visibles dans la fenêtre actuelle';
+    return;
+  }
+  strip.classList.remove('all-visible');
+  const dateLbl = fmtShortDate(next.startMs);
+  const star = next.rank === 1 ? '⭐' : '✦';
+  textEl.innerHTML = `${star} <span class="ps-when">${esc(dateLbl)} · ${esc(next.time)}</span><span class="ps-evt">${esc(next.name)} · ${esc(next.venue)}</span>`;
+  strip.dataset.nextLeft = String(next.leftPx);
+  strip.dataset.nextEid = next.eid;
+}
+function jumpToPriorityNext(){
+  const strip = document.getElementById('utlPriorityStrip');
+  if (!strip) return;
+  const leftPx = Number(strip.dataset.nextLeft);
+  if (!Number.isFinite(leftPx)) return;
+  const scroll = document.querySelector('.unified-timeline-scroll');
+  if (!scroll) return;
+  const target = Math.max(0, leftPx - (VENUE_LABEL_W / 2));
+  scroll.scrollTo({ left: target, behavior: 'smooth' });
+}
+function jumpToPriorityAfter(){
+  if (!TIMELINE_INDEX) return;
+  const strip = document.getElementById('utlPriorityStrip');
+  if (!strip) return;
+  const currentLeft = Number(strip.dataset.nextLeft);
+  if (!Number.isFinite(currentLeft)) return;
+  const after = TIMELINE_INDEX.priorityEvents.find(p => p.leftPx > currentLeft + 1);
+  if (!after) return;
+  const scroll = document.querySelector('.unified-timeline-scroll');
+  if (!scroll) return;
+  scroll.scrollTo({ left: Math.max(0, after.leftPx - (VENUE_LABEL_W / 2)), behavior: 'smooth' });
+}
+function jumpVenueOffscreen(venueKey, direction){
+  if (!TIMELINE_INDEX) return;
+  const scroll = document.querySelector('.unified-timeline-scroll');
+  if (!scroll) return;
+  const v = TIMELINE_INDEX.venues.find(x => x.key === venueKey);
+  if (!v) return;
+  const cursorLeft = scroll.scrollLeft;
+  const cursorRight = cursorLeft + scroll.clientWidth;
+  let target;
+  if (direction === 'right') {
+    const next = v.events.find(ev => ev.leftPx >= cursorRight);
+    if (!next) return;
+    target = next.leftPx - (VENUE_LABEL_W / 2);
+  } else {
+    const prev = [...v.events].reverse().find(ev => ev.endPx <= cursorLeft);
+    if (!prev) return;
+    target = prev.leftPx - (VENUE_LABEL_W / 2);
+  }
+  scroll.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+}
+function updateBelowChip(){
+  if (!TIMELINE_INDEX) return;
+  const chip = document.getElementById('utlBelowChip');
+  if (!chip) return;
+  const rows = document.querySelectorAll('.utl-row');
+  const viewportBottom = window.innerHeight;
+  let rank1Below = 0, totalBelow = 0;
+  let firstBelowRowEl = null;
+  rows.forEach(row => {
+    const rect = row.getBoundingClientRect();
+    if (rect.top > viewportBottom - 20) {
+      if (!firstBelowRowEl) firstBelowRowEl = row;
+      const key = row.dataset.venueKey;
+      const v = TIMELINE_INDEX.venues.find(x => x.key === key);
+      if (!v) return;
+      totalBelow += v.events.length;
+      rank1Below += v.events.filter(ev => ev.rank === 1).length;
+    }
+  });
+  if (totalBelow === 0) {
+    chip.classList.add('hidden');
+    return;
+  }
+  chip.classList.remove('hidden');
+  const rankPart = rank1Below > 0 ? `<span class="bc-rank">⭐ ${rank1Below}</span> · ` : '';
+  chip.innerHTML = `${rankPart}${totalBelow} events en bas <span class="bc-arrow">↓</span>`;
+  chip.dataset.firstY = firstBelowRowEl ? String(firstBelowRowEl.getBoundingClientRect().top + window.scrollY - 80) : '';
+}
+function scrollToBelowChipTarget(){
+  const chip = document.getElementById('utlBelowChip');
+  if (!chip) return;
+  const y = Number(chip.dataset.firstY);
+  if (!Number.isFinite(y)) return;
+  window.scrollTo({ top: y, behavior: 'smooth' });
+}
+function bindTimelineHandlers(){
+  const scroll = document.querySelector('.unified-timeline-scroll');
+  if (!scroll) return;
+  const onScroll = () => {
+    if (_utlScrollRaf) return;
+    _utlScrollRaf = requestAnimationFrame(() => {
+      _utlScrollRaf = 0;
+      updateOffscreenPills();
+      updatePriorityStrip();
+    });
+  };
+  scroll.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+  window.addEventListener('scroll', () => {
+    if (_utlBelowObserver === 'pending') return;
+    _utlBelowObserver = 'pending';
+    requestAnimationFrame(() => { _utlBelowObserver = null; updateBelowChip(); });
+  }, { passive: true });
+  updateOffscreenPills();
+  updatePriorityStrip();
+  updateBelowChip();
+}
+const FESTIVAL_OVERLAYS = [
+  { name: 'J.A.W 20 YRS', start: '2026-06-26', end: '2026-06-28', cls: 'f-jaw' },
+  { name: 'FUSION', start: '2026-06-24', end: '2026-06-30', cls: 'f-fusion' },
+  { name: 'ZERO @ KATER', start: '2026-07-03', end: '2026-07-06', cls: 'f-zero' },
+];
+function renderUnifiedFestivalMarks(tStart, tEnd){
+  return FESTIVAL_OVERLAYS.map(f => {
+    const fStart = new Date(f.start + 'T00:00:00').getTime();
+    const fEnd = new Date(f.end + 'T23:59:59').getTime();
+    if (!Number.isFinite(fStart) || !Number.isFinite(fEnd)) return '';
+    if (fEnd < tStart || fStart > tEnd) return '';
+    const cStart = Math.max(fStart, tStart);
+    const cEnd = Math.min(fEnd, tEnd);
+    const leftPx = ((cStart - tStart) / 3600000) * PX_PER_HOUR;
+    const widthPx = Math.max(40, ((cEnd - cStart) / 3600000) * PX_PER_HOUR);
+    return `<div class="utl-festival ${f.cls}" style="left:${leftPx}px; width:${widthPx}px" title="${esc(f.name)} (${esc(f.start)} → ${esc(f.end)})">${esc(f.name)}</div>`;
+  }).join('');
+}
+function venueKey(e){ return String(e.venue || '').trim().toLowerCase().split(/[\(–-]/)[0].trim() || 'sans venue'; }
+function venueLabel(e){ return String(e.venue || 'Sans venue').replace(/\s*\(.*?\)\s*$/, '').trim(); }
+function renderUnifiedTimeline(eventsList){
+  const starts = eventsList.map(eventStartMs).filter(Number.isFinite);
+  const ends = eventsList.map(eventEndMs).filter(Number.isFinite);
+  if (!starts.length) return '<div class="empty">Aucun event horodaté.</div>';
+  const rawStart = Math.min(...starts);
+  const rawEnd = Math.max(...ends);
+  const dayMs = 24 * 3600000;
+  const tStart = Math.floor(rawStart / dayMs) * dayMs;
+  const tEnd = Math.ceil(rawEnd / dayMs) * dayMs;
+  const span = Math.max(tEnd - tStart, dayMs);
+  const totalHours = span / 3600000;
+  const trackWidth = Math.round(totalHours * PX_PER_HOUR);
+  const totalWidth = VENUE_LABEL_W + trackWidth;
+
+  const venueMap = new Map();
+  eventsList.forEach(e => {
+    const k = venueKey(e);
+    if (!venueMap.has(k)) venueMap.set(k, { key: k, label: venueLabel(e), events: [] });
+    venueMap.get(k).events.push(e);
+  });
+  const venues = Array.from(venueMap.values()).sort((a, b) => {
+    const ea = Math.min(...a.events.map(eventStartMs));
+    const eb = Math.min(...b.events.map(eventStartMs));
+    return ea - eb;
+  });
+  venues.forEach(v => v.events.sort((a, b) => eventStartMs(a) - eventStartMs(b)));
+  const totalRows = venues.length;
+  const tracksHeight = totalRows * ROW_H;
+
+  TIMELINE_INDEX = { tStart, tEnd, trackWidth, venues: [], priorityEvents: [] };
+  venues.forEach(v => {
+    const evList = v.events.map(e => {
+      const s = eventStartMs(e);
+      const en = eventEndMs(e);
+      const leftPx = ((s - tStart) / 3600000) * PX_PER_HOUR;
+      const widthPx = Math.max(28, ((en - s) / 3600000) * PX_PER_HOUR);
+      return { eid: e.id, name: e.name || '?', venue: v.label, time: e.time || '?', startMs: s, leftPx, endPx: leftPx + widthPx, rank: e.slotRank || 99, skipped: e.status === 'skip' };
+    });
+    TIMELINE_INDEX.venues.push({ key: v.key, events: evList });
+    evList.forEach(ev => { if (!ev.skipped && (ev.rank === 1 || ev.rank === 2)) TIMELINE_INDEX.priorityEvents.push(ev); });
+  });
+  TIMELINE_INDEX.priorityEvents.sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank === 0 ? 0 : (a.rank === 1 ? -1 : 1);
+    return a.leftPx - b.leftPx;
+  });
+  TIMELINE_INDEX.priorityEvents.sort((a, b) => a.leftPx - b.leftPx);
+
+  const dayMarks = renderUnifiedDayMarks(tStart, tEnd);
+  const hourMarks = renderUnifiedHourMarks(tStart, tEnd);
+  const festivalMarks = renderUnifiedFestivalMarks(tStart, tEnd);
+  const venueRowsHtml = venues.map((v, idx) => renderVenueRow(v, idx, tStart, trackWidth)).join('');
+  const compactCls = compactRowsEnabled() ? ' compact' : '';
+
+  return `
+    <div class="unified-timeline-wrap">
+      <div id="utlPriorityStrip" class="utl-priority-strip all-visible">
+        <div class="ps-label"><span class="ps-star">⭐</span><span class="ps-text">Calcul des must-see...</span></div>
+        <div class="ps-actions">
+          <button class="ps-btn" onclick="jumpToPriorityNext()">Jump</button>
+          <button class="ps-btn" onclick="jumpToPriorityAfter()">Next ★ →</button>
+        </div>
+      </div>
+      <div class="unified-timeline-scroll">
+        <div class="unified-timeline${compactCls}" style="width:${totalWidth}px; --track-w:${trackWidth}px; --label-w:${VENUE_LABEL_W}px; --rows-h:${tracksHeight}px;">
+          <div class="utl-festivals-row">
+            <div class="utl-label-spacer">Festival</div>
+            <div class="utl-festivals">${festivalMarks}</div>
+          </div>
+          <div class="utl-header-row">
+            <div class="utl-label-spacer">Venue</div>
+            <div class="utl-days">${dayMarks}</div>
+          </div>
+          <div class="utl-hours-row">
+            <div class="utl-label-spacer"></div>
+            <div class="utl-hours">${hourMarks}</div>
+          </div>
+          <div class="utl-rows">${venueRowsHtml}</div>
+          <div class="utl-now" data-range-start="${tStart}" data-range-end="${tEnd}" style="display:none"><span class="now-label">NOW</span></div>
+        </div>
+      </div>
+      <div class="utl-hint">⟶ Scroll horizontalement · ${venues.length} venue(s) · ${eventsList.length} event(s) · ligne orange = maintenant (refresh 60s)</div>
+      <div id="utlBelowChip" class="utl-below-chip hidden" onclick="scrollToBelowChipTarget()"></div>
+    </div>
+  `;
+}
+function renderVenueRow(venue, idx, tStart, trackWidth){
+  const barsHtml = venue.events.map(e => {
+    const start = eventStartMs(e);
+    const end = eventEndMs(e);
+    const leftPx = ((start - tStart) / 3600000) * PX_PER_HOUR;
+    const widthPx = Math.max(28, ((end - start) / 3600000) * PX_PER_HOUR);
     const eid = esc(e.id);
     const url = safeUrl(e.url);
     const skipped = e.status === 'skip';
+    const rank = e.slotRank || 99;
+    const rankClass = rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : 'rank-other'));
+    const isPlaceholder = !url && /trouver|TBD|TBA/i.test(e.name + ' ' + e.venue);
+    const tooltipParts = [e.name, e.venue, eventTimeRangeLabel(e), fmtPrice(e.price), e.note].filter(Boolean);
+    const tooltip = esc(tooltipParts.join(' · '));
     return `
-      <article class="event-card ${skipped ? 'skipped' : ''}" id="event-${eid}">
-        <div>
-          <div class="event-title">${esc(e.name || 'Event RA sans nom')}</div>
-          <div class="event-meta">${esc(e.venue || 'Venue à préciser')} · Berlin</div>
-          ${e.note ? `<div class="event-note">${esc(e.note)}</div>` : ''}
-        </div>
-        <div>
-          <div class="event-date">${esc(eventDateLabel(e))}</div>
-          <div class="event-meta">${url ? esc(choiceWebsite(e)) : 'lien RA à ajouter'}</div>
-        </div>
-        <div>
-          <div class="price">${fmtPrice(e.price)}</div>
-          <div style="margin-top:6px"><span class="tag ${esc(eventStatusClass(e.status))}">${esc(eventStatusLabel(e.status))}</span></div>
-        </div>
-        <div class="event-actions">
-          ${url ? `<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Ouvrir RA</a>` : ''}
-          <button class="btn small" onclick="openEvent('${eid}')">Éditer</button>
-        </div>
-      </article>`;
+      <div class="utl-bar ${rankClass} ${skipped ? 'skipped' : ''} ${isPlaceholder ? 'placeholder' : ''}"
+           style="left:${leftPx}px; width:${widthPx}px;"
+           id="event-${eid}" onclick="showEventViewer('${eid}')" role="button" tabindex="0"
+           title="${tooltip}">
+        <span class="utl-bar-rank">${rank === 99 ? '·' : rank}</span>
+        <span class="utl-bar-name">${esc(e.name || '?')}</span>
+        <span class="utl-bar-meta">${esc(e.time || '?')}→${esc(e.endTime || '?')}${renderTagIcons(e.tags)}</span>
+      </div>`;
   }).join('');
+  const meta = computeVenueMeta(venue);
+  const metaBits = [];
+  if (meta.rank1 > 0) metaBits.push(`<span class="utl-rank-chip">⭐${meta.rank1}</span>`);
+  else if (meta.rank2 > 0) metaBits.push(`<span class="utl-rank-chip" style="background:#64d2ff;color:#06121b">✦${meta.rank2}</span>`);
+  if (meta.nextStartMs) metaBits.push(`<span class="utl-meta-next">→ ${esc(fmtShortDate(meta.nextStartMs))}</span>`);
+  metaBits.push(`<span class="utl-meta-sep">·</span><span>${meta.total} ev</span>`);
+  const metaHtml = `<div class="utl-venue-label-meta">${metaBits.join(' ')}</div>`;
+  const pillsHtml = `<div class="utl-offscreen-pills">
+    <button class="utl-offscreen-pill hidden" id="utl-pill-left-${esc(venue.key)}" onclick="event.stopPropagation(); jumpVenueOffscreen('${esc(venue.key)}','left')" title="Events à gauche"></button>
+    <button class="utl-offscreen-pill hidden" id="utl-pill-right-${esc(venue.key)}" onclick="event.stopPropagation(); jumpVenueOffscreen('${esc(venue.key)}','right')" title="Events à droite"></button>
+  </div>`;
+  const priorityCls = meta.rank1 > 0 ? ' has-priority' : '';
+  return `
+    <div class="utl-row ${idx % 2 ? 'odd' : ''}" data-venue-key="${esc(venue.key)}">
+      <div class="utl-venue-label${priorityCls}" title="${esc(venue.label)}">
+        <div class="utl-venue-label-name">${esc(venue.label)}</div>
+        ${metaHtml}
+        ${pillsHtml}
+      </div>
+      <div class="utl-track">${barsHtml}</div>
+    </div>`;
+}
+function renderUnifiedDayMarks(tStart, tEnd, totalWidth){
+  const dayMs = 24 * 3600000;
+  const marks = [];
+  for (let t = tStart; t < tEnd; t += dayMs) {
+    const leftPx = ((t - tStart) / 3600000) * PX_PER_HOUR;
+    const widthPx = 24 * PX_PER_HOUR;
+    const d = new Date(t);
+    const label = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
+    const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+    marks.push(`<div class="utl-day ${isWeekend ? 'weekend' : ''}" style="left:${leftPx}px; width:${widthPx}px"><span>${esc(label)}</span></div>`);
+  }
+  return marks.join('');
+}
+function renderUnifiedHourMarks(tStart, tEnd, totalWidth){
+  const marks = [];
+  const stepHours = PX_PER_HOUR >= 30 ? 1 : (PX_PER_HOUR >= 15 ? 3 : 6);
+  for (let t = tStart; t <= tEnd; t += stepHours * 3600000) {
+    const leftPx = ((t - tStart) / 3600000) * PX_PER_HOUR;
+    const h = new Date(t).getHours();
+    const isMidnight = h === 0;
+    marks.push(`<div class="utl-hour ${isMidnight ? 'midnight' : ''}" style="left:${leftPx}px"><span>${String(h).padStart(2,'0')}h</span></div>`);
+  }
+  return marks.join('');
+}
+function renderUnifiedBar(p, tStart){
+  const e = p.event;
+  const eid = esc(e.id);
+  const url = safeUrl(e.url);
+  const skipped = e.status === 'skip';
+  const leftPx = ((p.start - tStart) / 3600000) * PX_PER_HOUR;
+  const widthPx = Math.max(28, ((p.end - p.start) / 3600000) * PX_PER_HOUR);
+  const rank = e.slotRank || 99;
+  const rankClass = rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : 'rank-other'));
+  const isPlaceholder = !url && /trouver|TBD|TBA/i.test(e.name + ' ' + e.venue);
+  const tooltipParts = [e.name, e.venue, eventTimeRangeLabel(e), fmtPrice(e.price), e.note].filter(Boolean);
+  const tooltip = esc(tooltipParts.join(' · '));
+  return `
+    <div class="utl-bar ${rankClass} ${skipped ? 'skipped' : ''} ${isPlaceholder ? 'placeholder' : ''}"
+         style="left:${leftPx}px; width:${widthPx}px; top:${p.lane * 44 + 4}px;"
+         id="event-${eid}" onclick="openEvent('${eid}')" role="button" tabindex="0"
+         title="${tooltip}">
+      <span class="utl-bar-rank">${rank === 99 ? '·' : rank}</span>
+      <span class="utl-bar-name">${esc(e.name || '?')}</span>
+      <span class="utl-bar-meta">${esc(e.time || '?')}→${esc(e.endTime || '?')} · ${esc(e.venue || '?')}</span>
+    </div>`;
+}
+function scrollTimelineToNow(){
+  const wrap = document.querySelector('.unified-timeline-scroll');
+  if (!wrap) return;
+  const now = document.querySelector('.utl-now');
+  if (!now) return;
+  const start = Number(now.dataset.rangeStart);
+  const end = Number(now.dataset.rangeEnd);
+  const nowMs = Date.now();
+  let targetPx;
+  if (nowMs >= start && nowMs <= end) {
+    targetPx = ((nowMs - start) / 3600000) * PX_PER_HOUR;
+  } else if (nowMs < start) {
+    targetPx = 0;
+  } else {
+    targetPx = ((end - start) / 3600000) * PX_PER_HOUR;
+  }
+  wrap.scrollLeft = Math.max(0, targetPx - wrap.clientWidth / 2);
+}
+function renderEventSlot(group){
+  const starts = group.items.map(eventStartMs).filter(Number.isFinite);
+  const ends = group.items.map(eventEndMs).filter(Number.isFinite);
+  const slotStart = starts.length ? Math.min(...starts) : 0;
+  const slotEnd = ends.length ? Math.max(...ends) : slotStart + 8 * 3600000;
+  const span = Math.max(slotEnd - slotStart, 3600000);
+  const hourMarks = renderTimelineHours(slotStart, slotEnd);
+  const rowsHtml = group.items.map((e, idx) => renderTimetableRow(e, idx, slotStart, span)).join('');
+  const activeCount = group.items.filter(e => e.status !== 'skip').length;
+  const slotRangeLabel = `${shortDayLabel(new Date(slotStart).toISOString().slice(0,10))} ${formatMsTime(slotStart)} → ${shortDayLabel(new Date(slotEnd).toISOString().slice(0,10))} ${formatMsTime(slotEnd)}`;
+  return `
+    <section class="event-slot">
+      <header class="event-slot-head">
+        <div>
+          <div class="event-slot-title">${esc(group.label)}</div>
+          <div class="event-slot-sub">${activeCount} option(s) actives · couverture ${esc(slotRangeLabel)}</div>
+        </div>
+      </header>
+      <div class="timetable">
+        <div class="timetable-header">
+          <div class="timetable-label-col"></div>
+          <div class="timetable-ruler">${hourMarks}</div>
+        </div>
+        <div class="timetable-body">
+          ${rowsHtml}
+          <div class="timetable-now-line" data-slot-start="${slotStart}" data-slot-end="${slotEnd}" style="display:none"><span class="now-label">NOW</span></div>
+        </div>
+      </div>
+    </section>`;
+}
+function renderTimetableRow(e, idx, slotStart, span){
+  const eid = esc(e.id);
+  const url = safeUrl(e.url);
+  const skipped = e.status === 'skip';
+  const start = eventStartMs(e);
+  const end = eventEndMs(e);
+  const leftPct = Math.max(0, ((start - slotStart) / span) * 100);
+  const widthPct = Math.max(3, Math.min(100 - leftPct, ((end - start) / span) * 100));
+  const rank = e.slotRank || (idx + 1);
+  const rankClass = rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : 'rank-other'));
+  const isPlaceholder = !url && /trouver|TBD|TBA/i.test(e.name + ' ' + e.venue);
+  const noteHtml = e.note ? `<div class="tt-note">${esc(e.note)}</div>` : '';
+  return `
+    <div class="timetable-row ${skipped ? 'skipped' : ''} ${isPlaceholder ? 'placeholder' : ''}" id="event-${eid}" onclick="openEvent('${eid}')" role="button" tabindex="0">
+      <div class="timetable-label-col">
+        <div class="tt-label-head">
+          <span class="rank-badge ${rankClass}">${rank}</span>
+          <span class="tt-name">${esc(e.name || 'Event sans nom')}</span>
+        </div>
+        <div class="tt-meta">
+          <span class="tt-venue">📍 ${esc(e.venue || 'Venue à préciser')}</span>
+          <span class="tt-time">${esc(eventTimeRangeLabel(e))}</span>
+          <span class="tt-price">${fmtPrice(e.price)}</span>
+          <span class="tag ${esc(eventStatusClass(e.status))}">${esc(eventStatusLabel(e.status))}</span>
+        </div>
+        ${noteHtml}
+      </div>
+      <div class="timetable-track">
+        <div class="timetable-bar ${rankClass}" style="left:${leftPct.toFixed(2)}%; width:${widthPct.toFixed(2)}%">
+          <span class="tt-bar-label">${esc(e.time || '?')} → ${esc(e.endTime || '?')}</span>
+        </div>
+      </div>
+    </div>`;
+}
+function updateNowLines(){
+  const now = Date.now();
+  document.querySelectorAll('.timetable-now-line').forEach(line => {
+    const start = Number(line.dataset.slotStart);
+    const end = Number(line.dataset.slotEnd);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || now < start || now > end) {
+      line.style.display = 'none';
+      return;
+    }
+    const pct = ((now - start) / (end - start)) * 100;
+    line.style.display = '';
+    line.style.setProperty('--now-pct', pct.toFixed(3));
+  });
+  document.querySelectorAll('.utl-now').forEach(line => {
+    const start = Number(line.dataset.rangeStart);
+    const end = Number(line.dataset.rangeEnd);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || now < start || now > end) {
+      line.style.display = 'none';
+      return;
+    }
+    const leftPx = ((now - start) / 3600000) * PX_PER_HOUR;
+    line.style.display = '';
+    line.style.left = `${leftPx.toFixed(2)}px`;
+  });
+}
+function formatMsTime(ms){
+  if (!Number.isFinite(ms)) return '?';
+  const d = new Date(ms);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function renderTimelineHours(slotStart, slotEnd){
+  const startHour = Math.floor(slotStart / 3600000) * 3600000;
+  const endHour = Math.ceil(slotEnd / 3600000) * 3600000;
+  const span = endHour - startHour;
+  if (span <= 0) return '';
+  const marks = [];
+  const stepHours = span <= 12 * 3600000 ? 2 : (span <= 24 * 3600000 ? 3 : 4);
+  for (let t = startHour; t <= endHour; t += stepHours * 3600000) {
+    const pct = ((t - slotStart) / (slotEnd - slotStart)) * 100;
+    if (pct < 0 || pct > 100) continue;
+    const h = new Date(t).getHours();
+    marks.push(`<div class="hour-mark" style="left:${pct}%"><span>${String(h).padStart(2, '0')}h</span></div>`);
+  }
+  return marks.join('');
+}
+function renderEventOption(e, idx, total, slotStart, span){
+  const eid = esc(e.id);
+  const url = safeUrl(e.url);
+  const skipped = e.status === 'skip';
+  const start = eventStartMs(e);
+  const end = eventEndMs(e);
+  const leftPct = Math.max(0, ((start - slotStart) / span) * 100);
+  const widthPct = Math.max(2, Math.min(100 - leftPct, ((end - start) / span) * 100));
+  const rank = e.slotRank || (idx + 1);
+  const rankClass = rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : 'rank-other'));
+  const isPlaceholder = !url && /trouver|TBD|TBA/i.test(e.name + ' ' + e.venue);
+  return `
+    <div class="event-option ${skipped ? 'skipped' : ''} ${isPlaceholder ? 'placeholder' : ''}" id="event-${eid}">
+      <div class="event-option-head">
+        <div class="event-option-rank ${rankClass}">Option ${rank}</div>
+        <div class="event-option-title">${esc(e.name || 'Event sans nom')}</div>
+        <div class="event-option-price">${fmtPrice(e.price)}</div>
+      </div>
+      <div class="event-option-meta">
+        <span class="event-option-venue">📍 ${esc(e.venue || 'Venue à préciser')}</span>
+        <span class="event-option-time">${esc(eventTimeRangeLabel(e))}</span>
+        <span class="tag ${esc(eventStatusClass(e.status))}">${esc(eventStatusLabel(e.status))}</span>
+      </div>
+      <div class="event-option-bar-track">
+        <div class="event-option-bar ${rankClass}" style="left:${leftPct.toFixed(2)}%; width:${widthPct.toFixed(2)}%">
+          <span class="bar-label">${esc(e.time || '?')} → ${esc(e.endTime || '?')}</span>
+        </div>
+      </div>
+      ${e.note ? `<div class="event-note">${esc(e.note)}</div>` : ''}
+      <div class="event-option-actions">
+        ${url ? `<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Ouvrir RA</a>` : ''}
+        <button class="btn small" onclick="openEvent('${eid}')">Éditer</button>
+      </div>
+    </div>`;
 }
 function renderHotels(){
   const root = document.getElementById('hotelList');
@@ -1922,9 +3743,12 @@ function openHotel(id){
 }
 function openEvent(id){
   editingEventId = id || null;
-  const e = events.find(x=>x.id===id) || {name:'',date:'',time:'',venue:'',status:'maybe',price:0,url:'',note:''};
+  const e = events.find(x=>x.id===id) || {name:'',date:'',time:'',endDate:'',endTime:'',venue:'',status:'maybe',price:0,url:'',note:'',slotLabel:'',slotRank:0,category:'Soirée RA'};
   eventModalTitle.textContent = id ? 'Éditer event RA' : 'Nouvel event RA';
   eName.value = e.name || ''; eDate.value = e.date || ''; eTime.value = e.time || ''; eVenue.value = e.venue || '';
+  eEndDate.value = e.endDate || ''; eEndTime.value = e.endTime || '';
+  eSlotLabel.value = e.slotLabel || ''; eSlotRank.value = e.slotRank || '';
+  eCategory.value = e.category || 'Soirée RA';
   eStatus.value = e.status || 'maybe'; ePrice.value = e.price || 0; eUrl.value = e.url || ''; eNote.value = e.note || '';
   deleteEventBtn.classList.toggle('hidden', !id);
   openModal('eventModal');
@@ -1984,11 +3808,16 @@ saveEventBtn.onclick = () => {
     name,
     date:eDate.value,
     time:eTime.value,
+    endDate:eEndDate.value,
+    endTime:eEndTime.value,
     venue:eVenue.value.trim(),
     status:eStatus.value,
     price:parseNum(ePrice.value),
     url,
-    note:eNote.value.trim()
+    note:eNote.value.trim(),
+    slotLabel:eSlotLabel.value.trim(),
+    slotRank:parseInt(eSlotRank.value, 10) || 0,
+    category:eCategory.value || 'Soirée RA'
   };
   if(editingEventId){ Object.assign(events.find(x=>x.id===editingEventId), data); normalizeEvent(events.find(x=>x.id===editingEventId)); }
   else { const e = {id:uid(), ...data}; normalizeEvent(e); events.push(e); }
@@ -2120,6 +3949,7 @@ async function saveToCloudflare(isAuto=false){
   const res = await fetch(`${config.endpoint}/trip/${encodeURIComponent(config.trip)}`, {method:'PUT', headers: liveHeaders(config.token), body: JSON.stringify(plannerData())});
   const body = await res.json().catch(()=>({}));
   if(!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  if(body.updatedAt) setLocalUpdatedAt(body.updatedAt);
   setLiveStatus(`${isAuto ? 'Auto-sync' : 'Sauvé'} Cloudflare ✓ trip ${config.trip} · ${body.updatedAt || ''}`, 'good');
   return true;
 }
@@ -2149,14 +3979,23 @@ async function syncCatalogWithCloudflare(){
   jsonBox.value = JSON.stringify(plannerData(), null, 2);
   setLiveStatus(`Catalogue ${foundCloudData ? 'migré sans perdre tes statuts/sélections' : 'initialisé'} puis sauvegardé Cloudflare ✓ trip ${config.trip}`, 'good');
 }
+function openTools(){
+  jsonBox.value = JSON.stringify(plannerData(), null, 2);
+  setCloudUi(getCloudId());
+  setLiveUi();
+  if(typeof liveLink !== 'undefined') liveLink.value = '';
+  openModal('toolsModal');
+}
 
 addItemBtn.onclick = () => openItem();
 addEventBtn.onclick = () => openEvent();
 addHotelBtn.onclick = () => openHotel();
-toolsBtn.onclick = () => { jsonBox.value = JSON.stringify(plannerData(), null, 2); setCloudUi(getCloudId()); setLiveUi(); if(typeof liveLink !== 'undefined') liveLink.value = ''; openModal('toolsModal'); };
+toggleGearBtn.onclick = toggleGearList;
+toolsBtn.onclick = openTools;
+toolsHeroBtn.onclick = openTools;
 copyJsonBtn.onclick = async () => { jsonBox.value = JSON.stringify(plannerData(), null, 2); await copyToClipboard(jsonBox.value); };
 downloadJsonBtn.onclick = () => { const blob = new Blob([JSON.stringify(plannerData(),null,2)], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'festival-trip-planner.json'; a.click(); URL.revokeObjectURL(a.href); };
-importJsonBtn.onclick = () => { try { const parsed = JSON.parse(jsonBox.value); const data = normalizeImportedData(parsed); applyImportedData(data); closeModal('toolsModal'); render(); } catch(e) { alert('Import impossible: ' + e.message); } };
+importJsonBtn.onclick = () => { try { const parsed = JSON.parse(jsonBox.value); const data = normalizeImportedData(parsed); applyImportedData(data); setLocalUpdatedAt(data.updatedAt || new Date().toISOString()); closeModal('toolsModal'); render(); } catch(e) { alert('Import impossible: ' + e.message); } };
 cloudSaveBtn.onclick = async () => {
   try {
     setCloudStatus('Création du lien portable…');
@@ -2206,10 +4045,11 @@ liveLoadBtn.onclick = async () => {
     suppressAutoSync = true;
     try {
       const data = await loadFromCloudflareConfig(config);
-      applyImportedData(data, {preserveLocal:true});
+      applyImportedData(data, {preserveLocal:false});
+      if(data.updatedAt) setLocalUpdatedAt(data.updatedAt);
       jsonBox.value = JSON.stringify(plannerData(), null, 2);
       render();
-      setLiveStatus(`Chargé depuis Cloudflare ✓ trip ${config.trip} · ${data.updatedAt || ''}`, 'good');
+      setLiveStatus(`Chargé depuis Cloudflare ✓ trip ${config.trip} · ${data.updatedAt || ''} (cloud écrase local)`, 'good');
     } finally {
       suppressAutoSync = false;
     }
@@ -2224,7 +4064,7 @@ copyLiveLinkBtn.onclick = async () => {
     setLiveStatus(ok ? 'Lien live copié ✓ ouvre-le pour charger la synchro Cloudflare.' : 'Copie impossible — copie le lien manuellement depuis le champ.', ok ? 'good' : 'bad');
   } catch(e) { setLiveStatus(`Lien live impossible : ${e.message}`, 'bad'); }
 };
-resetBtn.onclick = () => { if(confirm('Reset vers la liste démo ?')) { state = structuredClone(defaultItems); hotels = structuredClone(defaultLodgings); events = structuredClone(defaultEvents); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HOTEL_STORAGE_KEY); localStorage.removeItem(EVENT_STORAGE_KEY); closeModal('toolsModal'); render(); } };
+resetBtn.onclick = () => { if(confirm('Reset vers la liste démo ?')) { state = structuredClone(defaultItems); hotels = structuredClone(defaultLodgings); events = structuredClone(defaultEvents); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HOTEL_STORAGE_KEY); localStorage.removeItem(EVENT_STORAGE_KEY); localStorage.removeItem(LOCAL_UPDATED_AT_KEY); closeModal('toolsModal'); render(); } };
 
 document.addEventListener('keydown', e => { if(e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open')); });
 (async function initCloudSync(){
@@ -2237,19 +4077,28 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') document.quer
   try {
     const liveId = hashLive();
     let loadedLiveConfig = null;
+    let cloudWasNewer = false;
     if(liveId) {
       setLiveStatus('Chargement depuis lien live Cloudflare…');
       const config = normalizeLiveConfig(await decodePortable(liveId));
       persistLiveConfig(config);
       const data = await loadFromCloudflareOrNull(config);
-      if(data) applyImportedData(data, {preserveLocal:true});
+      if(data) {
+        const localTs = getLocalUpdatedAt();
+        cloudWasNewer = !localTs || (data.updatedAt && data.updatedAt > localTs);
+        if(cloudWasNewer) {
+          applyImportedData(data, {preserveLocal:false});
+          if(data.updatedAt) setLocalUpdatedAt(data.updatedAt);
+        }
+      }
       loadedLiveConfig = config;
-      setLiveStatus(data ? `Chargé depuis lien live Cloudflare ✓ trip ${config.trip} · ${data.updatedAt || ''}` : `Lien live Cloudflare prêt ✓ trip ${config.trip} · création sauvegarde`, 'good');
+      setLiveStatus(data ? `Chargé depuis lien live Cloudflare ✓ trip ${config.trip} · ${cloudWasNewer ? 'cloud appliqué' : 'local plus récent gardé'} · ${data.updatedAt || ''}` : `Lien live Cloudflare prêt ✓ trip ${config.trip} · création sauvegarde`, 'good');
     } else if(portableId) {
       setCloudStatus('Chargement du lien portable…');
       const parsed = await decodePortable(portableId);
       const data = normalizeImportedData(parsed);
       applyImportedData(data);
+      if(data.updatedAt) setLocalUpdatedAt(data.updatedAt); else setLocalUpdatedAt(new Date().toISOString());
       localStorage.setItem(CLOUD_ID_KEY, portableId);
       setCloudUi(portableId);
       setCloudStatus(`Chargé depuis lien portable ✓ ${data.updatedAt ? 'Snapshot : '+data.updatedAt : ''}`, 'good');
@@ -2258,14 +4107,21 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') document.quer
       if(config.endpoint && config.trip) {
         setLiveStatus('Chargement auto depuis Cloudflare…');
         const data = await loadFromCloudflareOrNull(config);
-        if(data) applyImportedData(data, {preserveLocal:true});
+        if(data) {
+          const localTs = getLocalUpdatedAt();
+          cloudWasNewer = !localTs || (data.updatedAt && data.updatedAt > localTs);
+          if(cloudWasNewer) {
+            applyImportedData(data, {preserveLocal:false});
+            if(data.updatedAt) setLocalUpdatedAt(data.updatedAt);
+          }
+        }
         loadedLiveConfig = config;
-        setLiveStatus(data ? `Chargé auto depuis Cloudflare ✓ trip ${config.trip} · ${data.updatedAt || ''}` : `Cloudflare prêt ✓ trip ${config.trip} · création sauvegarde`, 'good');
+        setLiveStatus(data ? `Chargé auto depuis Cloudflare ✓ trip ${config.trip} · ${cloudWasNewer ? 'cloud appliqué' : 'local plus récent gardé'} · ${data.updatedAt || ''}` : `Cloudflare prêt ✓ trip ${config.trip} · création sauvegarde`, 'good');
       }
     }
     render();
     suppressAutoSync = false;
-    if(loadedLiveConfig) {
+    if(loadedLiveConfig && !cloudWasNewer) {
       saveToCloudflare(false).catch(e => setLiveStatus(`Cloud chargé localement, mais resave migration impossible : ${e.message}`, 'bad'));
     }
     return;

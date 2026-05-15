@@ -9,6 +9,39 @@ assert.ok(scriptMatch, 'index.html should contain one inline app script');
 assert.doesNotThrow(() => new Function(scriptMatch[1]), 'inline app script should parse');
 
 assert.ok(
+  html.includes('sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='),
+  'Leaflet CSS integrity must match the CDN file so map tiles keep their layout styles',
+);
+assert.ok(
+  html.includes('id="hotelMapHotel"'),
+  'hotel map should expose a dedicated selected-hotel control instead of hiding it in the side panel',
+);
+assert.ok(
+  html.includes('#hotelMap .leaflet-pane'),
+  'hotel map should include critical Leaflet layout CSS as a fallback if external CSS is blocked',
+);
+assert.ok(
+  html.includes('<title>Berlin / Fusion Trip Planner</title>'),
+  'page title should reflect the current trip-planning scope',
+);
+assert.ok(
+  html.includes('<section class="gear-section collapsed" id="gear">'),
+  'gear/item list should default to a collapsed section so events and hotels are visible sooner',
+);
+assert.ok(
+  html.includes('toggleGearBtn.onclick = toggleGearList'),
+  'collapsed gear section should still be expandable',
+);
+assert.ok(
+  html.includes('id="toolsHeroBtn"'),
+  'sync/export tools should remain reachable while the gear list is collapsed',
+);
+assert.ok(
+  html.includes('.btn { min-height: 42px; display:inline-flex; align-items:center; justify-content:center;'),
+  'all app buttons should center their labels consistently across button and anchor elements',
+);
+
+assert.ok(
   html.includes('Sync token optionnel'),
   'UI should make the Cloudflare sync token explicitly optional',
 );
